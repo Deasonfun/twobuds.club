@@ -30,8 +30,6 @@ struct AppState {
 struct PlaylistState {
     queue: Vec<String>,
     pos: usize,
-    history: Vec<String>,
-    history_idx: Option<usize>,
     rng: StdRng,
 }
 
@@ -43,8 +41,6 @@ impl PlaylistState {
         Self {
             queue,
             pos: 0,
-            history: Vec::new(),
-            history_idx: None,
             rng,
         }
     }
@@ -53,12 +49,6 @@ impl PlaylistState {
         if clips.is_empty() {
             return None;
         }
-        if let Some(idx) = self.history_idx {
-            if idx + 1 < self.history.len() {
-                self.history_idx = Some(idx + 1);
-                return Some(self.history[idx + 1].clone());
-            }
-        }
         if self.queue.is_empty() || self.pos >= self.queue.len() {
             self.queue = clips.to_vec();
             self.queue.shuffle(&mut self.rng);
@@ -66,20 +56,7 @@ impl PlaylistState {
         }
         let clip = self.queue[self.pos].clone();
         self.pos += 1;
-        self.history.push(clip.clone());
-        self.history_idx = Some(self.history.len() - 1);
         Some(clip)
-    }
-
-    fn prev_clip(&mut self, clips: &[String]) -> Option<String> {
-        if let Some(idx) = self.history_idx {
-            if idx > 0 {
-                self.history_idx = Some(idx - 1);
-                return Some(self.history[idx - 1].clone());
-            }
-            return self.history.first().cloned();
-        }
-        self.next_clip(clips)
     }
 
     fn random_duration_secs(&mut self) -> u32 {
@@ -149,24 +126,6 @@ async fn tv_next(
     }
 }
 
-async fn tv_prev(
-    State(state): State<AppState>,
-    Query(query): Query<NextClipQuery>,
-) -> Html<String> {
-    let theater = query.theater.unwrap_or(false);
-    let prev = {
-        let mut playlist = state.playlist.lock().expect("playlist mutex poisoned");
-        playlist
-            .prev_clip(&state.clips)
-            .map(|clip| (clip, playlist.random_duration_secs()))
-    };
-
-    match prev {
-        Some((clip, duration_secs)) => Html(views::clip_fragment(&clip, duration_secs, theater)),
-        None => Html(views::empty_clips_fragment()),
-    }
-}
-
 #[derive(Deserialize)]
 struct TheaterQuery {
     active: Option<bool>,
@@ -200,7 +159,6 @@ async fn main() {
         .route("/getclips", get(get_clips))
         .route("/tv/interstitial", get(tv_interstitial))
         .route("/tv/next", get(tv_next))
-        .route("/tv/prev", get(tv_prev))
         .route("/tv/theater/toggle", get(tv_theater_toggle))
         .route("/cubetime", get(cubetime))
         .route("/cubetime/", get(cubetime))

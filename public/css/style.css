@@ -16,9 +16,9 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   box-sizing: border-box;
-  padding: 12px 0;
+  padding: 20px 0 16px;
   cursor: url('../cursor.ico'), auto;
 }
 

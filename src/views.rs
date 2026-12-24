@@ -15,7 +15,7 @@ pub fn index_page() -> String {
 		<title>[TWO BUDS]</title>
 		<link rel="icon" type="image/png" href="/favicon.ico">
 		<link rel="stylesheet" href="/css/reset.css"/>
-		<link rel="stylesheet" href="/css/style.css?v=2"/>
+		<link rel="stylesheet" href="/css/style.css?v=3"/>
 		<script src="/js/htmx.min.js"></script>
 	</head>
 	<body>
@@ -68,12 +68,6 @@ pub fn index_page() -> String {
 				} else if (e.key === 'ArrowRight') {
 					e.preventDefault();
 					htmx.ajax('GET', '/tv/next?theater=true', {
-						target: '#video-container',
-						swap: 'innerHTML'
-					});
-				} else if (e.key === 'ArrowLeft') {
-					e.preventDefault();
-					htmx.ajax('GET', '/tv/prev?theater=true', {
 						target: '#video-container',
 						swap: 'innerHTML'
 					});
@@ -161,7 +155,6 @@ pub fn clip_fragment(clip_url: &str, duration_secs: u32, theater: bool) -> Strin
 </div>
 <div id="theater-hints">
 	<span><kbd>Space</kbd> Play / Pause</span>
-	<span><kbd>←</kbd> Previous</span>
 	<span><kbd>→</kbd> Next</span>
 	<span><kbd>Esc</kbd> Exit Theater</span>
 </div>
@@ -200,7 +193,7 @@ pub fn cubetime_page() -> String {
 	<head>
 		<meta charset="utf-8"/>
 		<title>[TWO BUDS] - CUBETIME</title>
-		<link rel="stylesheet" href="/css/style.css?v=2"/>
+		<link rel="stylesheet" href="/css/style.css?v=3"/>
 		<script src="/js/htmx.min.js"></script>
 		<style>
 			body,
