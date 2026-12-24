@@ -15,7 +15,7 @@ pub fn index_page() -> String {
 		<title>[TWO BUDS]</title>
 		<link rel="icon" type="image/png" href="/favicon.ico">
 		<link rel="stylesheet" href="/css/reset.css"/>
-		<link rel="stylesheet" href="/css/style.css?v=9"/>
+		<link rel="stylesheet" href="/css/style.css?v=11"/>
 		<script src="/js/htmx.min.js"></script>
 	</head>
 	<body>
@@ -27,15 +27,27 @@ pub fn index_page() -> String {
 		</header>
 		<center>
 			<div id="video-container">
-				<img
-					id="playButton"
-					class="play_button"
-					src="/play_button.png"
-					alt="Play"
-					hx-get="/tv/interstitial"
-					hx-target="#video-container"
-					hx-swap="innerHTML"
-				/>
+				<div id="player-shell">
+					<div
+						id="video-wrapper"
+						class="static-home-trigger"
+						hx-get="/tv/interstitial"
+						hx-target="#video-container"
+						hx-swap="innerHTML"
+						onclick="document.body.classList.add('theater-mode');"
+						title="Click to tune in"
+					>
+						<img
+							id="playButton"
+							class="play_button static_screen static_blurred"
+							src="/tv_static.gif?v=2"
+							alt="Click to tune in"
+						/>
+						<div id="static-play-badge" aria-hidden="true">
+							<svg viewBox="0 0 24 24" width="54" height="54" fill="currentColor"><polygon points="7,4 21,12 7,20"/></svg>
+						</div>
+					</div>
+				</div>
 			</div>
 			<div id="social-links-container">
 				<a href="https://www.youtube.com/channel/UCoJRtvFq6wKvv5YCeocfQIw"><img src="/youtube_logo.png" class="social-links" alt="YouTube"/></a>
@@ -344,7 +356,7 @@ pub fn index_page() -> String {
 					var videoContainer = document.getElementById('video-container');
 					if (videoContainer) {
 						videoContainer.style.opacity = '0';
-						videoContainer.innerHTML = '<img id="playButton" class="play_button" src="/play_button.png" alt="Play" hx-get="/tv/interstitial" hx-target="#video-container" hx-swap="innerHTML"/>';
+						videoContainer.innerHTML = '<div id="player-shell"><div id="video-wrapper" class="static-home-trigger" hx-get="/tv/interstitial" hx-target="#video-container" hx-swap="innerHTML" onclick="document.body.classList.add(\'theater-mode\');" title="Click to tune in"><img id="playButton" class="play_button static_screen static_blurred" src="/tv_static.gif?v=2" alt="Click to tune in"/><div id="static-play-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="54" height="54" fill="currentColor"><polygon points="7,4 21,12 7,20"/></svg></div></div></div>';
 						htmx.process(videoContainer);
 						requestAnimationFrame(function () {
 							videoContainer.style.transition = 'opacity 0.65s ease';
@@ -391,18 +403,16 @@ pub fn index_page() -> String {
 pub fn interstitial_fragment() -> String {
     r##"<div id="player-shell">
 	<div id="video-wrapper">
-		<video
-			src="/content/video/support/snow2.mp4"
-			class="interstitial"
-			autoplay
-			loop
-			playsinline
+		<img
+			src="/tv_static.gif?v=2"
+			class="interstitial static_screen"
+			alt="Static"
 			hx-get="/tv/next"
 			hx-vals='js:{theater: document.body.classList.contains("theater-mode")}'
 			hx-trigger="load delay:750ms"
 			hx-target="#video-container"
 			hx-swap="innerHTML"
-		></video>
+		/>
 	</div>
 </div>"##
         .to_string()
@@ -503,7 +513,7 @@ pub fn cubetime_page() -> String {
 	<head>
 		<meta charset="utf-8"/>
 		<title>[TWO BUDS] - CUBETIME</title>
-		<link rel="stylesheet" href="/css/style.css?v=9"/>
+		<link rel="stylesheet" href="/css/style.css?v=11"/>
 		<script src="/js/htmx.min.js"></script>
 		<style>
 			body,
