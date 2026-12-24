@@ -15,7 +15,7 @@ pub fn index_page() -> String {
 		<title>[TWO BUDS]</title>
 		<link rel="icon" type="image/png" href="/favicon.ico">
 		<link rel="stylesheet" href="/css/reset.css"/>
-		<link rel="stylesheet" href="/css/style.css?v=3"/>
+		<link rel="stylesheet" href="/css/style.css?v=7"/>
 		<script src="/js/htmx.min.js"></script>
 	</head>
 	<body>
@@ -44,13 +44,45 @@ pub fn index_page() -> String {
 				<a href="https://github.com/Deasonfun/twobuds.club"><img src="/github_logo.png" class="social-links" alt="GitHub"/></a>
 			</div>
 		</center>
+		<img id="the-hand" src="/the_hand.png?v=5" alt="" aria-hidden="true"/>
 		<script>
+			(function () {
+				var p = new Image();
+				p.src = '/the_hand_press.png?v=5';
+			})();
+
+			var theHandTimers = [];
+			window.flashTheHand = function () {
+				if (!document.body.classList.contains('theater-mode')) return;
+				var hand = document.getElementById('the-hand');
+				if (!hand) return;
+
+				while (theHandTimers.length) {
+					clearTimeout(theHandTimers.pop());
+				}
+
+				hand.src = '/the_hand.png?v=5';
+				hand.classList.remove('active');
+				void hand.offsetWidth;
+				hand.classList.add('active');
+
+				// Single tight beat at 25% (300ms): recoil dip + IR & power button flash together
+				theHandTimers.push(setTimeout(function () {
+					hand.src = '/the_hand_press.png?v=5';
+				}, 300));
+				// 54% (650ms): release and lower back down
+				theHandTimers.push(setTimeout(function () {
+					hand.src = '/the_hand.png?v=5';
+				}, 650));
+			};
+
 			document.addEventListener('keydown', function (e) {
 				if (!document.body.classList.contains('theater-mode')) return;
 				var tag = e.target && e.target.tagName;
 				if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
 				if (e.key === 'Escape') {
+					window.flashTheHand();
 					document.body.classList.remove('theater-mode');
 					var theaterBtn = document.getElementById('theater-toggle-btn');
 					if (theaterBtn) {
@@ -63,10 +95,12 @@ pub fn index_page() -> String {
 					var video = document.getElementById('main_video');
 					if (video) {
 						e.preventDefault();
+						window.flashTheHand();
 						if (video.paused) { video.play(); } else { video.pause(); }
 					}
 				} else if (e.key === 'ArrowRight') {
 					e.preventDefault();
+					window.flashTheHand();
 					htmx.ajax('GET', '/tv/next?theater=true', {
 						target: '#video-container',
 						swap: 'innerHTML'
@@ -146,6 +180,7 @@ pub fn clip_fragment(clip_url: &str, duration_secs: u32, theater: bool) -> Strin
 			hx-vals='js:{{theater: document.body.classList.contains("theater-mode")}}'
 			hx-target="#video-container"
 			hx-swap="innerHTML"
+			onclick="window.flashTheHand();"
 			title="Click for next video"
 		></div>
 	</div>
@@ -193,7 +228,7 @@ pub fn cubetime_page() -> String {
 	<head>
 		<meta charset="utf-8"/>
 		<title>[TWO BUDS] - CUBETIME</title>
-		<link rel="stylesheet" href="/css/style.css?v=3"/>
+		<link rel="stylesheet" href="/css/style.css?v=7"/>
 		<script src="/js/htmx.min.js"></script>
 		<style>
 			body,

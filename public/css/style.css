@@ -332,3 +332,43 @@ body.theater-mode #theater-btn-row {
 body.theater-mode #theater-hints {
   display: flex;
 }
+
+/* "The Hand" FPS remote overlay */
+#the-hand {
+  position: fixed;
+  bottom: 0;
+  left: 55%;
+  height: min(46vh, 420px);
+  width: auto;
+  pointer-events: none;
+  z-index: 100;
+  image-rendering: pixelated;
+  transform: translate(-50%, 110%);
+  will-change: transform;
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.55));
+}
+
+#the-hand.active {
+  animation: the-hand-pop 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes the-hand-pop {
+  0% {
+    transform: translate(-50%, 110%) rotate(4deg);
+  }
+  24% {
+    transform: translate(-50%, 5%) rotate(-1deg);
+  }
+  25% {
+    transform: translate(-50%, 12%) rotate(0deg) scale(0.97);
+  }
+  50% {
+    transform: translate(-50%, 12%) rotate(0deg) scale(0.97);
+  }
+  58% {
+    transform: translate(-50%, 5%) rotate(-1deg) scale(1);
+  }
+  100% {
+    transform: translate(-50%, 110%) rotate(4deg);
+  }
+}
