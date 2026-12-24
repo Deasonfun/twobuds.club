@@ -1,0 +1,181 @@
+mod views;
+
+use std::{
+    env,
+    fs,
+    net::SocketAddr,
+    path::Path,
+    sync::{Arc, Mutex},
+};
+
+use axum::{
+    extract::{Query, State},
+    response::Html,
+    routing::get,
+    Json, Router,
+};
+use rand::{rngs::StdRng, seq::SliceRandom, Rng, SeedableRng};
+use serde::Deserialize;
+use tower_http::services::ServeDir;
+
+const CLIP_FOLDER: &str = "public/content/video/twobuds";
+const CLIP_URL_PREFIX: &str = "/content/video/twobuds/";
+
+#[derive(Clone)]
+struct AppState {
+    clips: Arc<Vec<String>>,
+    playlist: Arc<Mutex<PlaylistState>>,
+}
+
+struct PlaylistState {
+    queue: Vec<String>,
+    pos: usize,
+    rng: StdRng,
+}
+
+impl PlaylistState {
+    fn new(clips: &[String]) -> Self {
+        let mut rng = StdRng::from_os_rng();
+        let mut queue = clips.to_vec();
+        queue.shuffle(&mut rng);
+        Self {
+            queue,
+            pos: 0,
+            rng,
+        }
+    }
+
+    fn next_clip(&mut self, clips: &[String]) -> Option<String> {
+        if clips.is_empty() {
+            return None;
+        }
+        if self.queue.is_empty() || self.pos >= self.queue.len() {
+            self.queue = clips.to_vec();
+            self.queue.shuffle(&mut self.rng);
+            self.pos = 0;
+        }
+        let clip = self.queue[self.pos].clone();
+        self.pos += 1;
+        Some(clip)
+    }
+
+    fn random_duration_secs(&mut self) -> u32 {
+        self.rng.random_range(20..=30)
+    }
+}
+
+fn load_clips(folder: &str) -> Vec<String> {
+    let path = Path::new(folder);
+    let Ok(entries) = fs::read_dir(path) else {
+        eprintln!("Warning: could not read clip directory '{folder}'");
+        return Vec::new();
+    };
+
+    let mut clips: Vec<String> = entries
+        .filter_map(|entry| entry.ok())
+        .filter_map(|entry| {
+            let file_type = entry.file_type().ok()?;
+            if !file_type.is_file() {
+                return None;
+            }
+            let name = entry.file_name().into_string().ok()?;
+            if name.starts_with('.') {
+                return None;
+            }
+            Some(format!("{CLIP_URL_PREFIX}{name}"))
+        })
+        .collect();
+
+    clips.sort();
+    clips
+}
+
+async fn index() -> Html<String> {
+    Html(views::index_page())
+}
+
+async fn get_clips(State(state): State<AppState>) -> Json<Vec<String>> {
+    println!("Getting data...");
+    Json((*state.clips).clone())
+}
+
+async fn tv_interstitial() -> Html<String> {
+    Html(views::interstitial_fragment())
+}
+
+#[derive(Deserialize)]
+struct NextClipQuery {
+    theater: Option<bool>,
+}
+
+async fn tv_next(
+    State(state): State<AppState>,
+    Query(query): Query<NextClipQuery>,
+) -> Html<String> {
+    let theater = query.theater.unwrap_or(false);
+    let next = {
+        let mut playlist = state.playlist.lock().expect("playlist mutex poisoned");
+        playlist
+            .next_clip(&state.clips)
+            .map(|clip| (clip, playlist.random_duration_secs()))
+    };
+
+    match next {
+        Some((clip, duration_secs)) => Html(views::clip_fragment(&clip, duration_secs, theater)),
+        None => Html(views::empty_clips_fragment()),
+    }
+}
+
+#[derive(Deserialize)]
+struct TheaterQuery {
+    active: Option<bool>,
+}
+
+async fn tv_theater_toggle(Query(query): Query<TheaterQuery>) -> Html<String> {
+    let active = query.active.unwrap_or(false);
+    Html(views::theater_toggle_button(active))
+}
+
+async fn cubetime() -> Html<String> {
+    Html(views::cubetime_page())
+}
+
+async fn cubetime_play() -> Html<String> {
+    Html(views::cubetime_media_fragment())
+}
+
+#[tokio::main]
+async fn main() {
+    let clips = load_clips(CLIP_FOLDER);
+    println!("{clips:?}");
+
+    let state = AppState {
+        playlist: Arc::new(Mutex::new(PlaylistState::new(&clips))),
+        clips: Arc::new(clips),
+    };
+
+    let app = Router::new()
+        .route("/", get(index))
+        .route("/getclips", get(get_clips))
+        .route("/tv/interstitial", get(tv_interstitial))
+        .route("/tv/next", get(tv_next))
+        .route("/tv/theater/toggle", get(tv_theater_toggle))
+        .route("/cubetime", get(cubetime))
+        .route("/cubetime/", get(cubetime))
+        .route("/cubetime/play", get(cubetime_play))
+        .fallback_service(ServeDir::new("public"))
+        .with_state(state);
+
+    let port: u16 = env::var("PORT")
+        .ok()
+        .and_then(|p| p.parse().ok())
+        .unwrap_or(3000);
+    let addr = SocketAddr::from(([0, 0, 0, 0], port));
+
+    println!("listening on http://{addr}...");
+    let listener = tokio::net::TcpListener::bind(addr)
+        .await
+        .expect("failed to bind TCP listener");
+
+    axum::serve(listener, app).await.expect("server error");
+}
