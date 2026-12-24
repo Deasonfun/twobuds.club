@@ -15,10 +15,11 @@ pub fn index_page() -> String {
 		<title>[TWO BUDS]</title>
 		<link rel="icon" type="image/png" href="/favicon.ico">
 		<link rel="stylesheet" href="/css/reset.css"/>
-		<link rel="stylesheet" href="/css/style.css"/>
+		<link rel="stylesheet" href="/css/style.css?v=2"/>
 		<script src="/js/htmx.min.js"></script>
 	</head>
 	<body>
+		<div id="theater-backdrop" onclick="if (document.body.classList.contains('theater-mode')) { var b = document.getElementById('theater-toggle-btn'); if (b) b.click(); }"></div>
 		<header>
 			<center>
 				<a href="http://twobuds.club"><img id="header-image" src="/two_buds_squiggle.png" alt="Two Buds"/></a>
@@ -43,59 +44,132 @@ pub fn index_page() -> String {
 				<a href="https://github.com/Deasonfun/twobuds.club"><img src="/github_logo.png" class="social-links" alt="GitHub"/></a>
 			</div>
 		</center>
+		<script>
+			document.addEventListener('keydown', function (e) {
+				if (!document.body.classList.contains('theater-mode')) return;
+				var tag = e.target && e.target.tagName;
+				if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+				if (e.key === 'Escape') {
+					document.body.classList.remove('theater-mode');
+					var theaterBtn = document.getElementById('theater-toggle-btn');
+					if (theaterBtn) {
+						htmx.ajax('GET', '/tv/theater/toggle?active=false', {
+							target: '#theater-toggle-btn',
+							swap: 'outerHTML'
+						});
+					}
+				} else if (e.code === 'Space') {
+					var video = document.getElementById('main_video');
+					if (video) {
+						e.preventDefault();
+						if (video.paused) { video.play(); } else { video.pause(); }
+					}
+				} else if (e.key === 'ArrowRight') {
+					e.preventDefault();
+					htmx.ajax('GET', '/tv/next?theater=true', {
+						target: '#video-container',
+						swap: 'innerHTML'
+					});
+				} else if (e.key === 'ArrowLeft') {
+					e.preventDefault();
+					htmx.ajax('GET', '/tv/prev?theater=true', {
+						target: '#video-container',
+						swap: 'innerHTML'
+					});
+				}
+			});
+		</script>
 	</body>
 </html>
 "##.to_string()
 }
 
 pub fn interstitial_fragment() -> String {
-    r##"<video
-	src="/content/video/support/snow2.mp4"
-	class="interstitial"
-	autoplay
-	loop
-	playsinline
-	hx-get="/tv/next"
-	hx-trigger="load delay:750ms"
-	hx-target="#video-container"
-	hx-swap="innerHTML"
-></video>"##
+    r##"<div id="player-shell">
+	<div id="video-wrapper">
+		<video
+			src="/content/video/support/snow2.mp4"
+			class="interstitial"
+			autoplay
+			loop
+			playsinline
+			hx-get="/tv/next"
+			hx-vals='js:{theater: document.body.classList.contains("theater-mode")}'
+			hx-trigger="load delay:750ms"
+			hx-target="#video-container"
+			hx-swap="innerHTML"
+		></video>
+	</div>
+</div>"##
         .to_string()
 }
 
-pub fn clip_fragment(clip_url: &str, duration_secs: u32) -> String {
-    let escaped_url = escape_html(clip_url);
+pub fn theater_toggle_button(active: bool) -> String {
+    let next_active = !active;
+    let label = if active { "Exit Theater" } else { "Theater" };
+    let title = if active {
+        "Exit theater mode (Esc)"
+    } else {
+        "Enter theater mode"
+    };
+    let active_class = if active { " active" } else { "" };
+
     format!(
-        r##"<div
-	id="video-wrapper"
-	style="display: inline-block; position: relative;"
-	onmouseenter="var v = document.getElementById('main_video'); if (v) v.controls = true;"
->
-	<video
-		id="main_video"
-		class="screen"
-		src="{escaped_url}"
-		autoplay
-		playsinline
-		hx-get="/tv/interstitial"
-		hx-trigger="ended, clip-timeout"
-		hx-target="#video-container"
-		hx-swap="innerHTML"
-		onloadedmetadata="if (this.duration && isFinite(this.duration)) {{ this.currentTime = Math.floor(Math.random() * (Math.floor(this.duration) + 1)); }}"
-	></video>
-	<div
-		id="video-click-overlay"
-		hx-get="/tv/next"
-		hx-target="#video-container"
-		hx-swap="innerHTML"
-		title="Click for next video"
-		style="position: absolute; top: 0; left: 0; right: 0; bottom: 48px; z-index: 2; cursor: url('/cursor2.ico'), pointer;"
-	></div>
+        r##"<button
+	id="theater-toggle-btn"
+	type="button"
+	class="ctrl-btn{active_class}"
+	title="{title}"
+	hx-get="/tv/theater/toggle?active={next_active}"
+	hx-swap="outerHTML"
+	onclick="document.body.classList.toggle('theater-mode', {next_active});"
+><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/></svg><span>{label}</span></button>"##
+    )
+}
+
+pub fn clip_fragment(clip_url: &str, duration_secs: u32, theater: bool) -> String {
+    let escaped_url = escape_html(clip_url);
+    let theater_btn = theater_toggle_button(theater);
+    format!(
+        r##"<div id="player-shell">
+	<div id="video-wrapper">
+		<video
+			id="main_video"
+			class="screen"
+			src="{escaped_url}"
+			autoplay
+			playsinline
+			hx-get="/tv/interstitial"
+			hx-trigger="ended, clip-timeout"
+			hx-target="#video-container"
+			hx-swap="innerHTML"
+			onloadedmetadata="if (this.duration && isFinite(this.duration)) {{ this.currentTime = Math.floor(Math.random() * (Math.floor(this.duration) + 1)); }}"
+		></video>
+		<div
+			id="video-click-overlay"
+			hx-get="/tv/next"
+			hx-vals='js:{{theater: document.body.classList.contains("theater-mode")}}'
+			hx-target="#video-container"
+			hx-swap="innerHTML"
+			title="Click for next video"
+		></div>
+	</div>
+</div>
+<div id="theater-btn-row">
+	{theater_btn}
+</div>
+<div id="theater-hints">
+	<span><kbd>Space</kbd> Play / Pause</span>
+	<span><kbd>←</kbd> Previous</span>
+	<span><kbd>→</kbd> Next</span>
+	<span><kbd>Esc</kbd> Exit Theater</span>
 </div>
 <script>
 	(function () {{
 		var video = document.getElementById('main_video');
 		if (!video) return;
+
 		var elapsed = 0;
 		var limit = {duration_secs};
 		function checkTime() {{
@@ -126,7 +200,7 @@ pub fn cubetime_page() -> String {
 	<head>
 		<meta charset="utf-8"/>
 		<title>[TWO BUDS] - CUBETIME</title>
-		<link rel="stylesheet" href="/css/style.css"/>
+		<link rel="stylesheet" href="/css/style.css?v=2"/>
 		<script src="/js/htmx.min.js"></script>
 		<style>
 			body,
