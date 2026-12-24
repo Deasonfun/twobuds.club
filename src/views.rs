@@ -518,17 +518,22 @@ pub fn cubetime_page() -> String {
 		<style>
 			body,
 			html {
+				display: block;
 				overflow: hidden;
 				margin: 0;
 				padding: 0;
+				width: 100%;
 				height: 100%;
+				background: #000;
 			}
 			#background-img {
-				position: absolute;
+				position: fixed;
+				top: 0;
+				left: 0;
 				width: 100%;
 				height: 100%;
 				object-fit: cover;
-				z-index: -1;
+				z-index: 0;
 				opacity: 100%;
 				transition: opacity 2s ease-in-out, width 2s ease-in-out;
 			}
@@ -537,19 +542,22 @@ pub fn cubetime_page() -> String {
 				width: 80%;
 			}
 			#cube_vid {
-				position: absolute;
+				position: fixed;
+				top: 0;
+				left: 0;
 				width: 100%;
 				height: 100%;
 				object-fit: cover;
-				z-index: -1;
-				opacity: 0%;
+				z-index: 1;
+				opacity: 0;
 				transition: opacity 2s ease-in-out;
 			}
 			#cube_vid.fade {
 				opacity: 1;
 			}
 			#logo-button {
-				position: absolute;
+				position: fixed;
+				z-index: 2;
 				width: 90%;
 				height: auto;
 				object-fit: cover;
