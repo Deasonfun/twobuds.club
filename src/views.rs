@@ -66,19 +66,32 @@ pub fn interstitial_fragment() -> String {
 pub fn clip_fragment(clip_url: &str, duration_secs: u32) -> String {
     let escaped_url = escape_html(clip_url);
     format!(
-        r##"<video
-	id="main_video"
-	class="screen"
-	src="{escaped_url}"
-	autoplay
-	playsinline
-	hx-get="/tv/interstitial"
-	hx-trigger="click, ended, clip-timeout"
-	hx-target="#video-container"
-	hx-swap="innerHTML"
-	onmouseenter="this.controls = true;"
-	onloadedmetadata="if (this.duration && isFinite(this.duration)) {{ this.currentTime = Math.floor(Math.random() * (Math.floor(this.duration) + 1)); }}"
-></video>
+        r##"<div
+	id="video-wrapper"
+	style="display: inline-block; position: relative;"
+	onmouseenter="var v = document.getElementById('main_video'); if (v) v.controls = true;"
+>
+	<video
+		id="main_video"
+		class="screen"
+		src="{escaped_url}"
+		autoplay
+		playsinline
+		hx-get="/tv/interstitial"
+		hx-trigger="ended, clip-timeout"
+		hx-target="#video-container"
+		hx-swap="innerHTML"
+		onloadedmetadata="if (this.duration && isFinite(this.duration)) {{ this.currentTime = Math.floor(Math.random() * (Math.floor(this.duration) + 1)); }}"
+	></video>
+	<div
+		id="video-click-overlay"
+		hx-get="/tv/next"
+		hx-target="#video-container"
+		hx-swap="innerHTML"
+		title="Click for next video"
+		style="position: absolute; top: 0; left: 0; right: 0; bottom: 48px; z-index: 2; cursor: url('/cursor2.ico'), pointer;"
+	></div>
+</div>
 <script>
 	(function () {{
 		var video = document.getElementById('main_video');
