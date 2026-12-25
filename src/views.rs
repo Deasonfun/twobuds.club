@@ -15,7 +15,7 @@ pub fn index_page() -> String {
 		<title>[TWO BUDS]</title>
 		<link rel="icon" type="image/png" href="/favicon.ico">
 		<link rel="stylesheet" href="/css/reset.css"/>
-		<link rel="stylesheet" href="/css/style.css?v=14"/>
+		<link rel="stylesheet" href="/css/style.css?v=16"/>
 		<script src="/js/htmx.min.js"></script>
 	</head>
 	<body>
@@ -583,6 +583,7 @@ pub fn index_page() -> String {
 			};
 
 			document.addEventListener('keydown', function (e) {
+				if (window.twoBudsGameActive) return;
 				var overlay = document.getElementById('wiki-overlay');
 				if (overlay && overlay.classList.contains('open')) {
 					if (e.key === 'Escape') {
@@ -733,7 +734,7 @@ pub fn cubetime_page() -> String {
 	<head>
 		<meta charset="utf-8"/>
 		<title>[TWO BUDS] - CUBETIME</title>
-		<link rel="stylesheet" href="/css/style.css?v=14"/>
+		<link rel="stylesheet" href="/css/style.css?v=16"/>
 		<script src="/js/htmx.min.js"></script>
 		<style>
 			body,
@@ -1162,6 +1163,119 @@ pub fn wiki_page(sid: &str) -> String {
 				z-index: 102;
 				display: none;
 			}
+			#crt-game-slot:empty { display: none; }
+			#crt-game-slot {
+				position: absolute;
+				inset: 0;
+				z-index: 3;
+				background: #080a09;
+			}
+			#crt-game-stage {
+				position: relative;
+				width: 100%;
+				height: 100%;
+				overflow: hidden;
+				background: #080a09;
+				user-select: none;
+			}
+			#crt-game-stage #game-canvas {
+				display: block;
+				width: 100%;
+				height: 100%;
+				image-rendering: pixelated;
+			}
+			#crt-game-stage #crosshair {
+				position: absolute;
+				top: 50%;
+				left: 50%;
+				width: 16px;
+				height: 16px;
+				transform: translate(-50%, -50%);
+				pointer-events: none;
+				z-index: 6;
+			}
+			#crt-game-stage #crosshair::before,
+			#crt-game-stage #crosshair::after {
+				content: "";
+				position: absolute;
+				background: rgba(238, 246, 242, 0.85);
+				box-shadow: 0 0 4px rgba(0, 0, 0, 0.9);
+			}
+			#crt-game-stage #crosshair::before { top: 7px; left: 0; width: 16px; height: 2px; }
+			#crt-game-stage #crosshair::after { left: 7px; top: 0; width: 2px; height: 16px; }
+			#crt-game-stage #hud-top-left { position: absolute; top: 12px; left: 14px; z-index: 12; }
+			#crt-game-stage #game-exit-btn {
+				display: inline-block;
+				color: #46ff7a;
+				text-decoration: none;
+				font-family: inherit;
+				font-size: 12px;
+				letter-spacing: 0.12em;
+				padding: 4px 10px;
+				border: 1px solid rgba(70, 255, 122, 0.5);
+				background: rgba(6, 10, 8, 0.78);
+				text-shadow: 0 0 8px rgba(70, 255, 122, 0.6);
+				cursor: pointer;
+			}
+			#crt-game-stage #game-exit-btn:hover { background: rgba(70, 255, 122, 0.2); color: #c8ffd6; }
+			#crt-game-stage #hud-bottom-right {
+				position: absolute;
+				right: 18px;
+				bottom: 14px;
+				z-index: 10;
+				text-align: right;
+				text-shadow: 0 0 8px rgba(238, 246, 242, 0.45), 0 2px 5px rgba(0, 0, 0, 0.9);
+			}
+			#crt-game-stage #weapon-name { font-size: 12px; letter-spacing: 0.18em; color: rgba(238, 246, 242, 0.75); margin-bottom: 2px; }
+			#crt-game-stage #ammo-display { font-size: 28px; font-weight: 700; letter-spacing: 0.06em; color: #eef6f2; }
+			#crt-game-stage #ammo-display.low { color: #9eaca5; }
+			#crt-game-stage #start-overlay {
+				position: absolute;
+				inset: 0;
+				z-index: 11;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				gap: 12px;
+				background: rgba(6, 8, 7, 0.8);
+				cursor: pointer;
+				text-align: center;
+				color: #eef6f2;
+			}
+			#crt-game-stage #start-overlay.hidden { display: none; }
+			#crt-game-stage #start-overlay h1 { margin: 0; font-size: 28px; letter-spacing: 0.18em; text-shadow: 0 0 12px rgba(238, 246, 242, 0.55); }
+			#crt-game-stage #start-overlay p { margin: 0; font-size: 14px; letter-spacing: 0.1em; }
+			#crt-game-stage #start-overlay .controls-hint { font-size: 12px; color: rgba(238, 246, 242, 0.65); }
+			#crt-game-stage .pause-menu-btns { display: flex; gap: 14px; margin-top: 6px; }
+			#crt-game-stage .pause-btn {
+				font-family: inherit;
+				font-size: 14px;
+				font-weight: 700;
+				letter-spacing: 0.14em;
+				padding: 9px 18px;
+				border: 2px solid rgba(238, 246, 242, 0.78);
+				background: rgba(12, 16, 14, 0.88);
+				color: #eef6f2;
+				text-decoration: none;
+				text-shadow: 0 0 8px rgba(238, 246, 242, 0.45);
+				cursor: pointer;
+				transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+			}
+			#crt-game-stage .pause-btn:hover {
+				background: #eef6f2;
+				color: #080a09;
+				text-shadow: none;
+			}
+			#crt-game-stage .pause-btn.quit-btn {
+				border-color: rgba(255, 107, 107, 0.72);
+				color: #ff8a8a;
+			}
+			#crt-game-stage .pause-btn.quit-btn:hover {
+				background: #ff6b6b;
+				border-color: #ff6b6b;
+				color: #080a09;
+			}
 		</style>
 	</head>
 	<body>
@@ -1209,6 +1323,7 @@ COMMANDS:
 							placeholder="TYPE DIR, CD, OPEN, OR HELP..."
 						/>
 					</form>
+					<div id="crt-game-slot"></div>
 				</div>
 				<div class="crt-led-bar">
 					<span><span class="crt-led"></span>PWR // PHOSPHOR CRT-68</span>
@@ -1571,6 +1686,7 @@ COMMANDS:
 				}
 
 				document.addEventListener('keydown', function (e) {
+					if (window.twoBudsGameActive) return;
 					if (e.key === 'Escape') {
 						e.preventDefault();
 						playShotgunExitWiki();
@@ -1642,6 +1758,7 @@ COMMANDS:
 					placeholder="TYPE DIR, CD, OPEN, OR HELP..."
 				/>
 			</form>
+			<div id="crt-game-slot"></div>
 		</div>
 		<div class="crt-led-bar">
 			<span><span class="crt-led"></span>PWR // PHOSPHOR CRT-68</span>
@@ -1760,4 +1877,111 @@ COMMANDS:
 	})();
 </script>"##
     .replace("__SID__", &escaped_sid)
+}
+
+pub fn game_crt_fragment() -> String {
+    r##"<div id="crt-game-slot" hx-swap-oob="innerHTML">
+	<div id="crt-game-stage">
+		<canvas id="game-canvas"></canvas>
+		<div id="crosshair"></div>
+		<div id="hud-bottom-right">
+			<div id="weapon-name">OLYMPIA</div>
+			<div id="ammo-display"><span id="ammo-mag">2</span> / <span id="ammo-res">38</span></div>
+		</div>
+		<div id="start-overlay">
+			<h1 id="pause-title">ELEMENT 115</h1>
+			<div class="pause-menu-btns">
+				<button type="button" id="game-resume-btn" class="pause-btn">[ RESUME CARNAGE ]</button>
+				<button type="button" id="game-quit-btn" class="pause-btn quit-btn" onclick="window.stopTwoBudsGame && window.stopTwoBudsGame();">[ QUIT ]</button>
+			</div>
+			<div class="controls-hint">WASD MOVE &middot; MOUSE LOOK &middot; CLICK SHOOT &middot; R RELOAD &middot; ESC PAUSE</div>
+		</div>
+	</div>
+	<script>
+		(function () {
+			function boot() {
+				if (window.initTwoBudsGame) {
+					window.initTwoBudsGame();
+				}
+			}
+			if (window.initTwoBudsGame) {
+				boot();
+			} else {
+				var s = document.createElement('script');
+				s.src = '/js/game.js?v=6';
+				s.onload = boot;
+				document.body.appendChild(s);
+			}
+		})();
+	</script>
+</div>"##
+        .to_string()
+}
+
+pub fn game_page() -> String {
+    r##"<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8"/>
+		<meta name="viewport" content="width=device-width, initial-scale=1"/>
+		<title>[TWO BUDS] - ELEMENT 115</title>
+		<link rel="icon" type="image/png" href="/favicon.ico">
+		<link rel="stylesheet" href="/css/style.css?v=16"/>
+		<style>
+			html, body {
+				margin: 0;
+				padding: 0;
+				width: 100%;
+				height: 100%;
+				overflow: hidden;
+				background: #040505;
+				font-family: "Courier New", "Lucida Console", ui-monospace, monospace;
+			}
+			#wiki-overlay {
+				opacity: 1;
+				pointer-events: auto;
+			}
+		</style>
+	</head>
+	<body>
+		<div id="wiki-overlay" class="open">
+			<div class="crt-room crt-overlay-room">
+				<div class="crt-bezel">
+					<div class="crt-screen">
+						<div id="crt-game-slot">
+							<div id="crt-game-stage">
+								<canvas id="game-canvas"></canvas>
+								<div id="crosshair"></div>
+								<div id="hud-bottom-right">
+									<div id="weapon-name">OLYMPIA</div>
+									<div id="ammo-display"><span id="ammo-mag">2</span> / <span id="ammo-res">38</span></div>
+								</div>
+								<div id="start-overlay">
+									<h1 id="pause-title">ELEMENT 115</h1>
+									<div class="pause-menu-btns">
+										<button type="button" id="game-resume-btn" class="pause-btn">[ RESUME CARNAGE ]</button>
+										<a id="game-quit-btn" class="pause-btn quit-btn" href="/wiki">[ QUIT ]</a>
+									</div>
+									<div class="controls-hint">WASD MOVE &middot; MOUSE LOOK &middot; CLICK SHOOT &middot; R RELOAD &middot; ESC PAUSE</div>
+								</div>
+							</div>
+						</div>
+					</div>
+					<div class="crt-led-bar">
+						<span><span class="crt-led"></span>PWR // PHOSPHOR CRT-68</span>
+						<span>TWO BUDS ARCHIVE // ELEMENT 115</span>
+					</div>
+				</div>
+			</div>
+		</div>
+		<script src="/js/game.js?v=6"></script>
+		<script>
+			window.addEventListener('load', function () {
+				if (window.initTwoBudsGame) window.initTwoBudsGame();
+			});
+		</script>
+	</body>
+</html>
+"##
+    .to_string()
 }

@@ -797,3 +797,192 @@ body.theater-mode #theater-hints {
   margin-right: 6px;
   vertical-align: middle;
 }
+
+/* Embedded CRT Zombies game inside .crt-screen */
+#crt-game-slot:empty {
+  display: none;
+}
+
+#crt-game-slot {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: #080a09;
+}
+
+#crt-game-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #080a09;
+  user-select: none;
+}
+
+#crt-game-stage #game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+#crt-game-stage #crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 6;
+}
+
+#crt-game-stage #crosshair::before,
+#crt-game-stage #crosshair::after {
+  content: "";
+  position: absolute;
+  background: rgba(238, 246, 242, 0.85);
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.9);
+}
+
+#crt-game-stage #crosshair::before {
+  top: 7px;
+  left: 0;
+  width: 16px;
+  height: 2px;
+}
+
+#crt-game-stage #crosshair::after {
+  left: 7px;
+  top: 0;
+  width: 2px;
+  height: 16px;
+}
+
+#crt-game-stage #hud-top-left {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  z-index: 12;
+}
+
+#crt-game-stage #game-exit-btn {
+  display: inline-block;
+  color: #46ff7a;
+  text-decoration: none;
+  font-family: "Courier New", ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  padding: 4px 10px;
+  border: 1px solid rgba(70, 255, 122, 0.5);
+  background: rgba(6, 10, 8, 0.78);
+  text-shadow: 0 0 8px rgba(70, 255, 122, 0.6);
+  cursor: pointer;
+}
+
+#crt-game-stage #game-exit-btn:hover {
+  background: rgba(70, 255, 122, 0.2);
+  color: #c8ffd6;
+}
+
+#crt-game-stage #hud-bottom-right {
+  position: absolute;
+  right: 18px;
+  bottom: 14px;
+  z-index: 10;
+  text-align: right;
+  text-shadow: 0 0 8px rgba(238, 246, 242, 0.45), 0 2px 5px rgba(0, 0, 0, 0.9);
+}
+
+#crt-game-stage #weapon-name {
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  color: rgba(238, 246, 242, 0.75);
+  margin-bottom: 2px;
+}
+
+#crt-game-stage #ammo-display {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #eef6f2;
+}
+
+#crt-game-stage #ammo-display.low {
+  color: #9eaca5;
+}
+
+#crt-game-stage #start-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 11;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: rgba(6, 8, 7, 0.8);
+  cursor: pointer;
+  text-align: center;
+  color: #eef6f2;
+}
+
+#crt-game-stage #start-overlay.hidden {
+  display: none;
+}
+
+#crt-game-stage #start-overlay h1 {
+  margin: 0;
+  font-size: 28px;
+  letter-spacing: 0.18em;
+  text-shadow: 0 0 12px rgba(238, 246, 242, 0.55);
+}
+
+#crt-game-stage #start-overlay p {
+  margin: 0;
+  font-size: 14px;
+  letter-spacing: 0.1em;
+}
+
+#crt-game-stage #start-overlay .controls-hint {
+  font-size: 12px;
+  color: rgba(238, 246, 242, 0.65);
+}
+
+#crt-game-stage .pause-menu-btns {
+  display: flex;
+  gap: 14px;
+  margin-top: 6px;
+}
+
+#crt-game-stage .pause-btn {
+  font-family: "Courier New", ui-monospace, monospace;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  padding: 9px 18px;
+  border: 2px solid rgba(238, 246, 242, 0.78);
+  background: rgba(12, 16, 14, 0.88);
+  color: #eef6f2;
+  text-decoration: none;
+  text-shadow: 0 0 8px rgba(238, 246, 242, 0.45);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+#crt-game-stage .pause-btn:hover {
+  background: #eef6f2;
+  color: #080a09;
+  text-shadow: none;
+}
+
+#crt-game-stage .pause-btn.quit-btn {
+  border-color: rgba(255, 107, 107, 0.72);
+  color: #ff8a8a;
+}
+
+#crt-game-stage .pause-btn.quit-btn:hover {
+  background: #ff6b6b;
+  border-color: #ff6b6b;
+  color: #080a09;
+}

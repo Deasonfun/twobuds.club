@@ -232,6 +232,23 @@ async fn wiki_exec(
         }
     }
 
+    // Secret Easter egg: typing 115 launches the Zombies shooter right inside the CRT screen!
+    if trimmed == "115" {
+        let prompt_echo = wiki::format_prompt(&cwd);
+        let out = wiki::render_prompt_echo(
+            &prompt_echo,
+            trimmed,
+            "ELEMENT 115 DETECTED // LAUNCHING SIMULATION ON CRT...",
+            false,
+        );
+        let html = format!(
+            "{}{}",
+            views::wiki_exec_fragment(&out, &cwd, &prompt_echo, false),
+            views::game_crt_fragment()
+        );
+        return (HeaderMap::new(), Html(html));
+    }
+
     // Secret Easter egg: typing ZORK launches the game!
     if trimmed.eq_ignore_ascii_case("zork") && !sid.is_empty() {
         let prompt_echo = wiki::format_prompt(&cwd);
@@ -258,6 +275,10 @@ async fn wiki_exec(
     let prompt = wiki::format_prompt(&res.new_cwd);
     let html = views::wiki_exec_fragment(&res.output_html, &res.new_cwd, &prompt, res.clear_screen);
     (headers, Html(html))
+}
+
+async fn game_page() -> Html<String> {
+    Html(views::game_page())
 }
 
 async fn cubetime() -> Html<String> {
@@ -289,6 +310,8 @@ async fn main() {
         .route("/wiki/overlay", get(wiki_overlay))
         .route("/wiki/exec", post(wiki_exec))
         .route("/wiki/complete", get(wiki_complete))
+        .route("/game", get(game_page))
+        .route("/game/", get(game_page))
         .route("/cubetime", get(cubetime))
         .route("/cubetime/", get(cubetime))
         .route("/cubetime/play", get(cubetime_play))
