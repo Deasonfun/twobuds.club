@@ -1,5 +1,6 @@
 mod views;
 mod wiki;
+mod zork;
 
 use std::{
     env,
@@ -27,6 +28,7 @@ const CLIP_URL_PREFIX: &str = "/content/video/twobuds/";
 struct AppState {
     clips: Arc<Vec<String>>,
     playlist: Arc<Mutex<PlaylistState>>,
+    zork: Arc<zork::ZorkManager>,
 }
 
 struct PlaylistState {
@@ -142,6 +144,7 @@ async fn tv_theater_toggle(Query(query): Query<TheaterQuery>) -> Html<String> {
 struct WikiExecForm {
     cmd: String,
     cwd: Option<String>,
+    sid: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -161,11 +164,67 @@ async fn wiki_complete(Query(q): Query<WikiCompleteQuery>) -> Json<Vec<String>> 
 }
 
 async fn wiki_page() -> Html<String> {
-    Html(views::wiki_page())
+    let sid: u64 = rand::rng().random();
+    Html(views::wiki_page(&format!("{sid:016x}")))
 }
 
-async fn wiki_exec(Form(form): Form<WikiExecForm>) -> impl IntoResponse {
+async fn wiki_overlay() -> Html<String> {
+    let sid: u64 = rand::rng().random();
+    Html(views::wiki_overlay_fragment(&format!("{sid:016x}")))
+}
+
+async fn wiki_exec(
+    State(state): State<AppState>,
+    Form(form): Form<WikiExecForm>,
+) -> impl IntoResponse {
     let cwd = form.cwd.unwrap_or_default();
+    let sid = form.sid.unwrap_or_default();
+    let trimmed = form.cmd.trim();
+
+    // Handle active Zork session
+    if state.zork.is_active(&sid) {
+        let upper = trimmed.to_uppercase();
+        if upper == "CLS" || upper == "CLEAR" {
+            let html = views::wiki_exec_fragment("", &cwd, "ZORK>", true);
+            return (HeaderMap::new(), Html(html));
+        }
+        if upper == "EXIT ZORK" || upper == "/EXIT" {
+            state.zork.stop(&sid);
+            let out = wiki::render_zork_echo(trimmed, "RETURNING TO CIA DATA SYSTEM...");
+            let prompt = wiki::format_prompt(&cwd);
+            let html = views::wiki_exec_fragment(&out, &cwd, &prompt, false);
+            return (HeaderMap::new(), Html(html));
+        }
+        if let Some((text, exited)) = state.zork.step(&sid, trimmed) {
+            let out = wiki::render_zork_echo(trimmed, &text);
+            let prompt = if exited {
+                wiki::format_prompt(&cwd)
+            } else {
+                "ZORK>".to_string()
+            };
+            let html = views::wiki_exec_fragment(&out, &cwd, &prompt, false);
+            return (HeaderMap::new(), Html(html));
+        }
+    }
+
+    // Secret Easter egg: typing ZORK launches the game!
+    if trimmed.eq_ignore_ascii_case("zork") && !sid.is_empty() {
+        let prompt_echo = wiki::format_prompt(&cwd);
+        match state.zork.start(&sid) {
+            Ok(intro) => {
+                let banner = format!("{intro}\n\n(TYPE 'QUIT' THEN 'Y' OR 'EXIT ZORK' TO RETURN TO THE ARCHIVE)");
+                let out = wiki::render_prompt_echo(&prompt_echo, trimmed, &banner, false);
+                let html = views::wiki_exec_fragment(&out, &cwd, "ZORK>", false);
+                return (HeaderMap::new(), Html(html));
+            }
+            Err(err) => {
+                let out = wiki::render_prompt_echo(&prompt_echo, trimmed, &err, true);
+                let html = views::wiki_exec_fragment(&out, &cwd, &prompt_echo, false);
+                return (HeaderMap::new(), Html(html));
+            }
+        }
+    }
+
     let res = wiki::execute_command(&form.cmd, &cwd);
     let mut headers = HeaderMap::new();
     if res.redirect_home {
@@ -192,6 +251,7 @@ async fn main() {
     let state = AppState {
         playlist: Arc::new(Mutex::new(PlaylistState::new(&clips))),
         clips: Arc::new(clips),
+        zork: Arc::new(zork::ZorkManager::new()),
     };
 
     let app = Router::new()
@@ -202,6 +262,7 @@ async fn main() {
         .route("/tv/theater/toggle", get(tv_theater_toggle))
         .route("/wiki", get(wiki_page))
         .route("/wiki/", get(wiki_page))
+        .route("/wiki/overlay", get(wiki_overlay))
         .route("/wiki/exec", post(wiki_exec))
         .route("/wiki/complete", get(wiki_complete))
         .route("/cubetime", get(cubetime))

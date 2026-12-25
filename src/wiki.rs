@@ -98,6 +98,20 @@ pub fn format_prompt(cwd: &str) -> String {
     }
 }
 
+pub fn render_prompt_echo(prompt: &str, cmd: &str, output: &str, is_err: bool) -> String {
+    let cls = if is_err { "term-err" } else { "term-out" };
+    format!(
+        "<div class=\"term-cmd\"><span class=\"term-prompt-echo\">{}</span> {}</div><pre class=\"{cls}\">{}</pre>",
+        escape_html(prompt),
+        escape_html(cmd),
+        escape_html(output)
+    )
+}
+
+pub fn render_zork_echo(cmd: &str, output: &str) -> String {
+    render_prompt_echo("ZORK>", cmd, output, false)
+}
+
 fn list_dir_html(cwd: &str) -> String {
     let segs: Vec<String> = cwd
         .split('/')

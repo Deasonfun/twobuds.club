@@ -15,7 +15,7 @@ pub fn index_page() -> String {
 		<title>[TWO BUDS]</title>
 		<link rel="icon" type="image/png" href="/favicon.ico">
 		<link rel="stylesheet" href="/css/reset.css"/>
-		<link rel="stylesheet" href="/css/style.css?v=12"/>
+		<link rel="stylesheet" href="/css/style.css?v=13"/>
 		<script src="/js/htmx.min.js"></script>
 	</head>
 	<body>
@@ -50,7 +50,14 @@ pub fn index_page() -> String {
 				</div>
 			</div>
 			<div id="wiki-link-row">
-				<a id="wiki-terminal-btn" href="/wiki">[ WIKI TERMINAL ]</a>
+				<button
+					id="wiki-terminal-btn"
+					type="button"
+					hx-get="/wiki/overlay"
+					hx-target="#wiki-overlay"
+					hx-swap="innerHTML"
+					onclick="window.unlockAudio && window.unlockAudio();"
+				>[ WIKI TERMINAL ]</button>
 			</div>
 			<div id="social-links-container">
 				<a href="https://www.youtube.com/channel/UCoJRtvFq6wKvv5YCeocfQIw"><img src="/youtube_logo.png" class="social-links" alt="YouTube"/></a>
@@ -63,6 +70,7 @@ pub fn index_page() -> String {
 		<img id="the-shotgun" src="/shotgun_1.png" alt="" aria-hidden="true"/>
 		<div id="shotgun-flash" aria-hidden="true"></div>
 		<canvas id="shatter-canvas" aria-hidden="true"></canvas>
+		<div id="wiki-overlay" aria-hidden="true"></div>
 		<script>
 			var olympiaSfx = {};
 			(function () {
@@ -98,6 +106,24 @@ pub fn index_page() -> String {
 				clip.volume = 0.85;
 				clip.play().catch(function () {});
 			}
+
+			window.unlockAudio = function () {
+				// Prime audio on user click so subsequent timed SFX always play cleanly
+				Object.keys(olympiaSfx).forEach(function (k) {
+					var a = olympiaSfx[k];
+					if (!a) return;
+					try {
+						var prevVol = a.volume;
+						a.volume = 0;
+						var p = a.play();
+						if (p && p.then) {
+							p.then(function () { a.pause(); a.currentTime = 0; a.volume = prevVol; }).catch(function () { a.volume = prevVol; });
+						} else {
+							a.pause(); a.currentTime = 0; a.volume = prevVol;
+						}
+					} catch (e) {}
+				});
+			};
 
 			var theHandTimers = [];
 			window.flashTheHand = function () {
@@ -373,7 +399,197 @@ pub fn index_page() -> String {
 				}, 2250);
 			};
 
+			function shatterTerminalOverlay() {
+				var bezel = document.querySelector('#wiki-overlay .crt-bezel');
+				var canvas = document.getElementById('shatter-canvas');
+				if (!bezel || !canvas) return;
+
+				var rect = bezel.getBoundingClientRect();
+				var vw = window.innerWidth;
+				var vh = window.innerHeight;
+				canvas.width = vw;
+				canvas.height = vh;
+				canvas.style.display = 'block';
+				var ctx = canvas.getContext('2d');
+
+				bezel.style.visibility = 'hidden';
+
+				var cols = 20;
+				var rows = 12;
+				var pw = rect.width / cols;
+				var ph = rect.height / rows;
+				var impactX = rect.left + rect.width * 0.46;
+				var impactY = rect.top + rect.height * 0.54;
+				var shards = [];
+
+				for (var r = 0; r < rows; r++) {
+					for (var c = 0; c < cols; c++) {
+						var cx = rect.left + c * pw + pw / 2;
+						var cy = rect.top + r * ph + ph / 2;
+						var dx = cx - impactX;
+						var dy = cy - impactY;
+						var dist = Math.max(15, Math.sqrt(dx * dx + dy * dy));
+						var power = 10 + Math.random() * 18 + (380 / (dist + 50)) * 7;
+						var isEdge = (r === 0 || r === rows - 1 || c === 0 || c === cols - 1);
+						shards.push({
+							w: pw,
+							h: ph,
+							j1: (Math.random() - 0.5) * pw * 0.35,
+							j2: (Math.random() - 0.5) * ph * 0.35,
+							x: cx,
+							y: cy,
+							vx: (dx / dist) * power + (Math.random() - 0.5) * 9,
+							vy: (dy / dist) * power - 4 - Math.random() * 8,
+							rot: 0,
+							vrot: (Math.random() - 0.5) * 0.48,
+							fill: isEdge ? '#1d201d' : (Math.random() > 0.72 ? '#233026' : '#0c120e'),
+							hasText: !isEdge && Math.random() > 0.45
+						});
+					}
+				}
+
+				var sparks = [];
+				for (var k = 0; k < 65; k++) {
+					var ang = Math.random() * Math.PI * 2;
+					var spd = 8 + Math.random() * 24;
+					sparks.push({
+						x: impactX + (Math.random() - 0.5) * 40,
+						y: impactY + (Math.random() - 0.5) * 40,
+						vx: Math.cos(ang) * spd,
+						vy: Math.sin(ang) * spd - 4,
+						size: 4 + Math.random() * 6,
+						color: Math.random() > 0.35 ? '#ffbe3b' : '#ff5a1f'
+					});
+				}
+
+				var start = performance.now();
+				var duration = 1050;
+				function tick(now) {
+					var t = (now - start) / duration;
+					ctx.clearRect(0, 0, vw, vh);
+					var alpha = Math.max(0, 1 - Math.pow(t, 2.1));
+					var scale = Math.max(0.35, 1 - t * 0.35);
+
+					for (var i = 0; i < shards.length; i++) {
+						var s = shards[i];
+						s.x += s.vx;
+						s.y += s.vy;
+						s.vy += 0.52;
+						s.rot += s.vrot;
+
+						ctx.save();
+						ctx.globalAlpha = alpha;
+						ctx.translate(s.x, s.y);
+						ctx.rotate(s.rot);
+						ctx.scale(scale, scale);
+
+						var hw = s.w / 2;
+						var hh = s.h / 2;
+						ctx.beginPath();
+						ctx.moveTo(-hw + s.j1, -hh);
+						ctx.lineTo(hw, -hh + s.j2);
+						ctx.lineTo(hw - s.j1, hh);
+						ctx.lineTo(-hw, hh - s.j2);
+						ctx.closePath();
+
+						ctx.fillStyle = s.fill;
+						ctx.fill();
+						if (s.hasText) {
+							ctx.fillStyle = 'rgba(238, 245, 241, 0.72)';
+							ctx.fillRect(-hw * 0.6, -2, s.w * 0.55, 3);
+							ctx.fillRect(-hw * 0.6, 5, s.w * 0.35, 2);
+						}
+						ctx.strokeStyle = 'rgba(240, 248, 244, 0.65)';
+						ctx.lineWidth = 1.5;
+						ctx.stroke();
+						ctx.restore();
+					}
+
+					var sparkAlpha = Math.max(0, 1 - t * 1.4);
+					if (sparkAlpha > 0) {
+						for (var j = 0; j < sparks.length; j++) {
+							var sp = sparks[j];
+							sp.x += sp.vx;
+							sp.y += sp.vy;
+							sp.vy += 0.4;
+							ctx.save();
+							ctx.globalAlpha = sparkAlpha;
+							ctx.fillStyle = sp.color;
+							ctx.fillRect(sp.x - sp.size / 2, sp.y - sp.size / 2, sp.size, sp.size);
+							ctx.restore();
+						}
+					}
+
+					if (t < 1) {
+						requestAnimationFrame(tick);
+					} else {
+						ctx.clearRect(0, 0, vw, vh);
+						canvas.style.display = 'none';
+					}
+				}
+				requestAnimationFrame(tick);
+			}
+
+			window.playShotgunExitWikiOverlay = function () {
+				var overlay = document.getElementById('wiki-overlay');
+				if (shotgunBusy || !overlay || !overlay.classList.contains('open')) return;
+				var gun = document.getElementById('the-shotgun');
+				var flash = document.getElementById('shotgun-flash');
+				if (!gun) return;
+				shotgunBusy = true;
+
+				var cmdInp = document.getElementById('cmd-input');
+				if (cmdInp) cmdInp.blur();
+
+				gun.src = '/shotgun_1.png';
+				gun.classList.remove('recoil');
+				gun.classList.add('visible');
+				playOlympiaSfx('switch');
+
+				setTimeout(function () { gun.src = '/shotgun_2.png'; playOlympiaSfx('open'); }, 180);
+				setTimeout(function () { gun.src = '/shotgun_3.png'; }, 420);
+				setTimeout(function () { gun.src = '/shotgun_4.png'; playOlympiaSfx('shell'); }, 620);
+				setTimeout(function () { gun.src = '/shotgun_5.png'; playOlympiaSfx('shell'); }, 900);
+				setTimeout(function () { gun.src = '/shotgun_6.png'; playOlympiaSfx('close'); }, 1180);
+				setTimeout(function () { gun.src = '/shotgun_1.png'; }, 1360);
+
+				setTimeout(function () {
+					gun.src = '/shotgun_shoot.png';
+					gun.classList.add('recoil');
+					playOlympiaSfx('shot');
+					if (flash) {
+						flash.classList.remove('active');
+						void flash.offsetWidth;
+						flash.classList.add('active');
+					}
+					shatterTerminalOverlay();
+					overlay.classList.remove('open');
+				}, 1500);
+
+				setTimeout(function () {
+					gun.src = '/shotgun_1.png';
+					gun.classList.remove('recoil');
+				}, 1680);
+
+				setTimeout(function () {
+					gun.classList.remove('visible');
+				}, 1950);
+
+				setTimeout(function () {
+					overlay.innerHTML = '';
+					shotgunBusy = false;
+				}, 2250);
+			};
+
 			document.addEventListener('keydown', function (e) {
+				var overlay = document.getElementById('wiki-overlay');
+				if (overlay && overlay.classList.contains('open')) {
+					if (e.key === 'Escape') {
+						e.preventDefault();
+						window.playShotgunExitWikiOverlay();
+					}
+					return;
+				}
 				if (!document.body.classList.contains('theater-mode')) return;
 				var tag = e.target && e.target.tagName;
 				if (tag === 'INPUT' || tag === 'TEXTAREA') return;
@@ -516,7 +732,7 @@ pub fn cubetime_page() -> String {
 	<head>
 		<meta charset="utf-8"/>
 		<title>[TWO BUDS] - CUBETIME</title>
-		<link rel="stylesheet" href="/css/style.css?v=12"/>
+		<link rel="stylesheet" href="/css/style.css?v=13"/>
 		<script src="/js/htmx.min.js"></script>
 		<style>
 			body,
@@ -626,7 +842,8 @@ pub fn cubetime_media_fragment() -> String {
         .to_string()
 }
 
-pub fn wiki_page() -> String {
+pub fn wiki_page(sid: &str) -> String {
+    let escaped_sid = escape_html(sid);
     r##"<!DOCTYPE html>
 <html lang="en">
 	<head>
@@ -898,6 +1115,52 @@ pub fn wiki_page() -> String {
 				98% { opacity: 0.94; }
 				99% { opacity: 1; }
 			}
+			/* Olympia shotgun exit on Esc */
+			#the-shotgun {
+				position: fixed;
+				bottom: 0;
+				left: 52%;
+				height: min(56vh, 500px);
+				width: auto;
+				pointer-events: none;
+				z-index: 110;
+				image-rendering: pixelated;
+				transform: translate(-50%, 115%);
+				transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+				will-change: transform;
+				filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.8));
+			}
+			#the-shotgun.visible {
+				transform: translate(-50%, 2%);
+			}
+			#the-shotgun.visible.recoil {
+				transform: translate(-44%, 14%) rotate(7deg) scale(1.06);
+				transition: transform 0.06s ease-out;
+			}
+			#shotgun-flash {
+				position: fixed;
+				inset: 0;
+				pointer-events: none;
+				z-index: 105;
+				background: radial-gradient(circle at 46% 62%, rgba(255, 210, 100, 0.6), rgba(255, 110, 20, 0.22) 45%, transparent 75%);
+				opacity: 0;
+			}
+			#shotgun-flash.active {
+				animation: shotgun-flash-pop 0.24s ease-out forwards;
+			}
+			@keyframes shotgun-flash-pop {
+				0% { opacity: 1; }
+				100% { opacity: 0; }
+			}
+			#shatter-canvas {
+				position: fixed;
+				inset: 0;
+				width: 100vw;
+				height: 100vh;
+				pointer-events: none;
+				z-index: 102;
+				display: none;
+			}
 		</style>
 	</head>
 	<body>
@@ -932,6 +1195,7 @@ COMMANDS:
 					>
 						<span id="prompt-path">C:\WIKI&gt;</span>
 						<input id="cwd-input" type="hidden" name="cwd" value=""/>
+						<input id="sid-input" type="hidden" name="sid" value="__SID__"/>
 						<input
 							id="cmd-input"
 							name="cmd"
@@ -951,6 +1215,9 @@ COMMANDS:
 				</div>
 			</div>
 		</div>
+		<img id="the-shotgun" src="/shotgun_1.png" alt="" aria-hidden="true"/>
+		<div id="shotgun-flash" aria-hidden="true"></div>
+		<canvas id="shatter-canvas" aria-hidden="true"></canvas>
 		<script>
 			window.scrollTerm = function () {
 				var sc = document.getElementById('term-scroll');
@@ -1060,12 +1327,260 @@ COMMANDS:
 				window.addEventListener('load', function () {
 					if (inp) inp.focus();
 				});
+
+				// Preload Olympia sprites & decode WAV SFX via Web Audio API (immune to setTimeout autoplay blocks)
+				var AudioCtx = window.AudioContext || window.webkitAudioContext;
+				var audioCtx = AudioCtx ? new AudioCtx() : null;
+				var olympiaBuffers = {};
+				var olympiaFallback = {};
+				[
+					'/shotgun_1.png', '/shotgun_2.png', '/shotgun_3.png',
+					'/shotgun_4.png', '/shotgun_5.png', '/shotgun_6.png',
+					'/shotgun_shoot.png'
+				].forEach(function (u) {
+					var im = new Image();
+					im.src = u;
+				});
+				['switch', 'open', 'shell', 'close', 'shot'].forEach(function (name) {
+					var url = '/audio/olympia/' + name + '.wav';
+					var a = new Audio(url);
+					a.preload = 'auto';
+					olympiaFallback[name] = a;
+					if (audioCtx) {
+						fetch(url)
+							.then(function (r) { return r.arrayBuffer(); })
+							.then(function (buf) { return audioCtx.decodeAudioData(buf); })
+							.then(function (decoded) { olympiaBuffers[name] = decoded; })
+							.catch(function () {});
+					}
+				});
+
+				function playSfx(name, delaySec) {
+					if (audioCtx && olympiaBuffers[name]) {
+						if (audioCtx.state === 'suspended') {
+							audioCtx.resume().catch(function () {});
+						}
+						var src = audioCtx.createBufferSource();
+						var gain = audioCtx.createGain();
+						src.buffer = olympiaBuffers[name];
+						gain.gain.value = 0.85;
+						src.connect(gain);
+						gain.connect(audioCtx.destination);
+						src.start(audioCtx.currentTime + (delaySec || 0));
+						return;
+					}
+					var base = olympiaFallback[name];
+					if (!base) return;
+					var run = function () {
+						var clip = base.cloneNode();
+						clip.volume = 0.85;
+						clip.play().catch(function () {});
+					};
+					if (delaySec && delaySec > 0) {
+						setTimeout(run, delaySec * 1000);
+					} else {
+						run();
+					}
+				}
+
+				function shatterTerminal() {
+					var bezel = document.querySelector('.crt-bezel');
+					var canvas = document.getElementById('shatter-canvas');
+					if (!bezel || !canvas) return;
+					var rect = bezel.getBoundingClientRect();
+					var vw = window.innerWidth;
+					var vh = window.innerHeight;
+					canvas.width = vw;
+					canvas.height = vh;
+					canvas.style.display = 'block';
+					var ctx = canvas.getContext('2d');
+
+					// Hide the CRT monitor as it shatters
+					bezel.style.visibility = 'hidden';
+
+					var cols = 20;
+					var rows = 12;
+					var pw = rect.width / cols;
+					var ph = rect.height / rows;
+					var impactX = rect.left + rect.width * 0.46;
+					var impactY = rect.top + rect.height * 0.54;
+					var shards = [];
+
+					for (var r = 0; r < rows; r++) {
+						for (var c = 0; c < cols; c++) {
+							var cx = rect.left + c * pw + pw / 2;
+							var cy = rect.top + r * ph + ph / 2;
+							var dx = cx - impactX;
+							var dy = cy - impactY;
+							var dist = Math.max(15, Math.sqrt(dx * dx + dy * dy));
+							var power = 10 + Math.random() * 18 + (380 / (dist + 50)) * 7;
+							var isEdge = (r === 0 || r === rows - 1 || c === 0 || c === cols - 1);
+							shards.push({
+								w: pw,
+								h: ph,
+								j1: (Math.random() - 0.5) * pw * 0.35,
+								j2: (Math.random() - 0.5) * ph * 0.35,
+								x: cx,
+								y: cy,
+								vx: (dx / dist) * power + (Math.random() - 0.5) * 9,
+								vy: (dy / dist) * power - 4 - Math.random() * 8,
+								rot: 0,
+								vrot: (Math.random() - 0.5) * 0.48,
+								fill: isEdge ? '#1d201d' : (Math.random() > 0.72 ? '#233026' : '#0c120e'),
+								hasText: !isEdge && Math.random() > 0.45
+							});
+						}
+					}
+
+					var sparks = [];
+					for (var k = 0; k < 65; k++) {
+						var ang = Math.random() * Math.PI * 2;
+						var spd = 8 + Math.random() * 24;
+						sparks.push({
+							x: impactX + (Math.random() - 0.5) * 40,
+							y: impactY + (Math.random() - 0.5) * 40,
+							vx: Math.cos(ang) * spd,
+							vy: Math.sin(ang) * spd - 4,
+							size: 4 + Math.random() * 6,
+							color: Math.random() > 0.35 ? '#ffbe3b' : '#ff5a1f'
+						});
+					}
+
+					var start = performance.now();
+					var duration = 1050;
+					function tick(now) {
+						var t = (now - start) / duration;
+						ctx.clearRect(0, 0, vw, vh);
+						var alpha = Math.max(0, 1 - Math.pow(t, 2.1));
+						var scale = Math.max(0.35, 1 - t * 0.35);
+
+						for (var i = 0; i < shards.length; i++) {
+							var s = shards[i];
+							s.x += s.vx;
+							s.y += s.vy;
+							s.vy += 0.52;
+							s.rot += s.vrot;
+
+							ctx.save();
+							ctx.globalAlpha = alpha;
+							ctx.translate(s.x, s.y);
+							ctx.rotate(s.rot);
+							ctx.scale(scale, scale);
+
+							var hw = s.w / 2;
+							var hh = s.h / 2;
+							ctx.beginPath();
+							ctx.moveTo(-hw + s.j1, -hh);
+							ctx.lineTo(hw, -hh + s.j2);
+							ctx.lineTo(hw - s.j1, hh);
+							ctx.lineTo(-hw, hh - s.j2);
+							ctx.closePath();
+
+							ctx.fillStyle = s.fill;
+							ctx.fill();
+							if (s.hasText) {
+								ctx.fillStyle = 'rgba(238, 245, 241, 0.72)';
+								ctx.fillRect(-hw * 0.6, -2, s.w * 0.55, 3);
+								ctx.fillRect(-hw * 0.6, 5, s.w * 0.35, 2);
+							}
+							ctx.strokeStyle = 'rgba(240, 248, 244, 0.65)';
+							ctx.lineWidth = 1.5;
+							ctx.stroke();
+							ctx.restore();
+						}
+
+						var sparkAlpha = Math.max(0, 1 - t * 1.4);
+						if (sparkAlpha > 0) {
+							for (var j = 0; j < sparks.length; j++) {
+								var sp = sparks[j];
+								sp.x += sp.vx;
+								sp.y += sp.vy;
+								sp.vy += 0.4;
+								ctx.save();
+								ctx.globalAlpha = sparkAlpha;
+								ctx.fillStyle = sp.color;
+								ctx.fillRect(sp.x - sp.size / 2, sp.y - sp.size / 2, sp.size, sp.size);
+								ctx.restore();
+							}
+						}
+
+						if (t < 1) {
+							requestAnimationFrame(tick);
+						} else {
+							ctx.clearRect(0, 0, vw, vh);
+						}
+					}
+					requestAnimationFrame(tick);
+				}
+
+				var shotgunBusy = false;
+				function playShotgunExitWiki() {
+					if (shotgunBusy) return;
+					var gun = document.getElementById('the-shotgun');
+					var flash = document.getElementById('shotgun-flash');
+					if (!gun) return;
+					shotgunBusy = true;
+					if (inp) inp.blur();
+
+					gun.src = '/shotgun_1.png';
+					gun.classList.remove('recoil');
+					gun.classList.add('visible');
+
+					// Resume AudioContext synchronously inside the Esc keydown gesture and schedule all SFX
+					if (audioCtx && audioCtx.state === 'suspended') {
+						audioCtx.resume().catch(function () {});
+					}
+					playSfx('switch', 0);
+					playSfx('open', 0.18);
+					playSfx('shell', 0.62);
+					playSfx('shell', 0.90);
+					playSfx('close', 1.18);
+					playSfx('shot', 1.50);
+
+					setTimeout(function () { gun.src = '/shotgun_2.png'; }, 180);
+					setTimeout(function () { gun.src = '/shotgun_3.png'; }, 420);
+					setTimeout(function () { gun.src = '/shotgun_4.png'; }, 620);
+					setTimeout(function () { gun.src = '/shotgun_5.png'; }, 900);
+					setTimeout(function () { gun.src = '/shotgun_6.png'; }, 1180);
+					setTimeout(function () { gun.src = '/shotgun_1.png'; }, 1360);
+
+					setTimeout(function () {
+						gun.src = '/shotgun_shoot.png';
+						gun.classList.add('recoil');
+						if (flash) {
+							flash.classList.remove('active');
+							void flash.offsetWidth;
+							flash.classList.add('active');
+						}
+						shatterTerminal();
+					}, 1500);
+
+					setTimeout(function () {
+						gun.src = '/shotgun_1.png';
+						gun.classList.remove('recoil');
+					}, 1680);
+
+					setTimeout(function () {
+						gun.classList.remove('visible');
+					}, 1950);
+
+					setTimeout(function () {
+						window.location.href = '/';
+					}, 2300);
+				}
+
+				document.addEventListener('keydown', function (e) {
+					if (e.key === 'Escape') {
+						e.preventDefault();
+						playShotgunExitWiki();
+					}
+				});
 			})();
 		</script>
 	</body>
 </html>
 "##
-    .to_string()
+    .replace("__SID__", &escaped_sid)
 }
 
 pub fn wiki_exec_fragment(output_html: &str, new_cwd: &str, prompt: &str, clear_screen: bool) -> String {
@@ -1079,4 +1594,169 @@ pub fn wiki_exec_fragment(output_html: &str, new_cwd: &str, prompt: &str, clear_
     format!(
         r##"{output_html}{clear_oob}<span id="prompt-path" hx-swap-oob="outerHTML">{escaped_prompt}</span><input id="cwd-input" type="hidden" name="cwd" value="{escaped_cwd}" hx-swap-oob="outerHTML"/>"##
     )
+}
+
+pub fn wiki_overlay_fragment(sid: &str) -> String {
+    let escaped_sid = escape_html(sid);
+    r##"<div class="crt-room crt-overlay-room">
+	<div class="crt-bezel">
+		<div class="crt-screen" onclick="var i = document.getElementById('cmd-input'); if (i && window.getSelection().toString() === '') i.focus();">
+			<div class="crt-topbar">
+				<span>CIA DATA SYSTEM // TWO BUDS ARCHIVE</span>
+				<a href="#" onclick="event.preventDefault(); window.playShotgunExitWikiOverlay();">[ DISCONNECT (ESC) ]</a>
+			</div>
+			<div id="term-scroll" class="term-scroll">
+				<pre class="term-boot">CENTRAL INTELLIGENCE AGENCY // TERMINAL 04-B
+TWO BUDS INTELLIGENCE ARCHIVE v1.968 -- ACCESS GRANTED
+------------------------------------------------------------
+COMMANDS:
+  DIR              LIST FOLDERS AND ARTICLES
+  CD &lt;FOLDER&gt;      ENTER FOLDER (CD .. TO GO BACK)
+  OPEN &lt;FILE&gt;      OPEN AN ARTICLE (.TXT OPTIONAL)
+  HELP             SHOW ALL COMMANDS
+  CLS              CLEAR SCREEN
+  TAB              AUTOCOMPLETE COMMANDS, FOLDERS &amp; FILES
+  ESC              DISCONNECT AND RETURN TO TWO BUDS TV</pre>
+				<div id="terminal-output"></div>
+			</div>
+			<form
+				id="term-form"
+				class="term-input-form"
+				hx-post="/wiki/exec"
+				hx-target="#terminal-output"
+				hx-swap="beforeend"
+				hx-on::after-request="var inp = document.getElementById('cmd-input'); if (inp) { inp.value = ''; inp.focus(); } var sc = document.getElementById('term-scroll'); if (sc) sc.scrollTop = sc.scrollHeight;"
+			>
+				<span id="prompt-path">C:\WIKI&gt;</span>
+				<input id="cwd-input" type="hidden" name="cwd" value=""/>
+				<input id="sid-input" type="hidden" name="sid" value="__SID__"/>
+				<input
+					id="cmd-input"
+					name="cmd"
+					type="text"
+					autocomplete="off"
+					autocorrect="off"
+					autocapitalize="off"
+					spellcheck="false"
+					placeholder="TYPE DIR, CD, OPEN, OR HELP..."
+				/>
+			</form>
+		</div>
+		<div class="crt-led-bar">
+			<span><span class="crt-led"></span>PWR // PHOSPHOR CRT-68</span>
+			<span>TWO BUDS ARCHIVE // CLEARANCE: TOP SECRET</span>
+		</div>
+	</div>
+</div>
+<script>
+	window.scrollTerm = function () {
+		var sc = document.getElementById('term-scroll');
+		if (sc) sc.scrollTop = sc.scrollHeight;
+		var inp = document.getElementById('cmd-input');
+		if (inp) inp.focus();
+	};
+	(function () {
+		var overlay = document.getElementById('wiki-overlay');
+		var inp = document.getElementById('cmd-input');
+		var form = document.getElementById('term-form');
+		if (overlay) {
+			requestAnimationFrame(function () {
+				overlay.classList.add('open');
+				if (inp) inp.focus();
+			});
+		}
+
+		var history = [];
+		var histIdx = -1;
+		var tabMatches = [];
+		var tabIdx = 0;
+		var tabBaseCmd = '';
+		var COMMANDS = ['DIR', 'CD', 'OPEN', 'HELP', 'CLS', 'CLEAR', 'WHOAMI', 'EXIT'];
+
+		function resetTab() {
+			tabMatches = [];
+			tabIdx = 0;
+			tabBaseCmd = '';
+		}
+
+		if (form) {
+			form.addEventListener('submit', function () {
+				var val = inp.value.trim();
+				if (val) {
+					history.push(val);
+					histIdx = history.length;
+				}
+				resetTab();
+			});
+		}
+
+		if (inp) {
+			inp.addEventListener('input', resetTab);
+			inp.addEventListener('keydown', function (e) {
+				if (e.key === 'Tab') {
+					e.preventDefault();
+					var val = inp.value;
+					if (tabMatches.length > 1) {
+						tabIdx = (tabIdx + 1) % tabMatches.length;
+						inp.value = tabBaseCmd + tabMatches[tabIdx];
+						return;
+					}
+					var spaceIdx = val.indexOf(' ');
+					if (spaceIdx === -1) {
+						var pfx = val.trim().toUpperCase();
+						var hits = COMMANDS.filter(function (c) { return c.indexOf(pfx) === 0; });
+						if (hits.length === 1) {
+							inp.value = hits[0] + (hits[0] === 'CD' || hits[0] === 'OPEN' ? ' ' : '');
+						} else if (hits.length > 1) {
+							tabMatches = hits;
+							tabIdx = 0;
+							tabBaseCmd = '';
+							inp.value = hits[0];
+						}
+						return;
+					}
+					var cmd = val.slice(0, spaceIdx).trim().toUpperCase();
+					var arg = val.slice(spaceIdx + 1).trim();
+					var cwdEl = document.getElementById('cwd-input');
+					var cwd = cwdEl ? cwdEl.value : '';
+					fetch('/wiki/complete?cwd=' + encodeURIComponent(cwd) + '&cmd=' + encodeURIComponent(cmd) + '&prefix=' + encodeURIComponent(arg))
+						.then(function (r) { return r.json(); })
+						.then(function (list) {
+							if (!list || list.length === 0) return;
+							tabBaseCmd = cmd + ' ';
+							if (list.length === 1) {
+								inp.value = tabBaseCmd + list[0];
+							} else {
+								tabMatches = list;
+								tabIdx = 0;
+								inp.value = tabBaseCmd + list[0];
+							}
+						})
+						.catch(function () {});
+					return;
+				}
+				if (e.key === 'ArrowUp') {
+					if (history.length > 0 && histIdx > 0) {
+						e.preventDefault();
+						histIdx--;
+						inp.value = history[histIdx];
+						resetTab();
+					}
+				} else if (e.key === 'ArrowDown') {
+					if (histIdx < history.length - 1) {
+						e.preventDefault();
+						histIdx++;
+						inp.value = history[histIdx];
+						resetTab();
+					} else {
+						histIdx = history.length;
+						inp.value = '';
+						resetTab();
+					}
+				}
+			});
+		}
+	})();
+</script>"##
+    .replace("__SID__", &escaped_sid)
 }
