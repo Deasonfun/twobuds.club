@@ -1,4 +1,5 @@
 mod views;
+mod wiki;
 
 use std::{
     env,
@@ -9,9 +10,10 @@ use std::{
 };
 
 use axum::{
-    extract::{Query, State},
-    response::Html,
-    routing::get,
+    extract::{Form, Query, State},
+    http::{HeaderMap, HeaderValue},
+    response::{Html, IntoResponse},
+    routing::{get, post},
     Json, Router,
 };
 use rand::{rngs::StdRng, seq::SliceRandom, Rng, SeedableRng};
@@ -136,6 +138,44 @@ async fn tv_theater_toggle(Query(query): Query<TheaterQuery>) -> Html<String> {
     Html(views::theater_toggle_button(active))
 }
 
+#[derive(Deserialize)]
+struct WikiExecForm {
+    cmd: String,
+    cwd: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct WikiCompleteQuery {
+    cwd: Option<String>,
+    cmd: Option<String>,
+    prefix: Option<String>,
+}
+
+async fn wiki_complete(Query(q): Query<WikiCompleteQuery>) -> Json<Vec<String>> {
+    let cwd = q.cwd.unwrap_or_default();
+    let cmd = q.cmd.unwrap_or_default().to_uppercase();
+    let prefix = q.prefix.unwrap_or_default();
+    let dirs_only = cmd == "CD";
+    let files_only = matches!(cmd.as_str(), "OPEN" | "CAT" | "TYPE" | "READ");
+    Json(wiki::complete_entries(&cwd, &prefix, dirs_only, files_only))
+}
+
+async fn wiki_page() -> Html<String> {
+    Html(views::wiki_page())
+}
+
+async fn wiki_exec(Form(form): Form<WikiExecForm>) -> impl IntoResponse {
+    let cwd = form.cwd.unwrap_or_default();
+    let res = wiki::execute_command(&form.cmd, &cwd);
+    let mut headers = HeaderMap::new();
+    if res.redirect_home {
+        headers.insert("HX-Redirect", HeaderValue::from_static("/"));
+    }
+    let prompt = wiki::format_prompt(&res.new_cwd);
+    let html = views::wiki_exec_fragment(&res.output_html, &res.new_cwd, &prompt, res.clear_screen);
+    (headers, Html(html))
+}
+
 async fn cubetime() -> Html<String> {
     Html(views::cubetime_page())
 }
@@ -160,6 +200,10 @@ async fn main() {
         .route("/tv/interstitial", get(tv_interstitial))
         .route("/tv/next", get(tv_next))
         .route("/tv/theater/toggle", get(tv_theater_toggle))
+        .route("/wiki", get(wiki_page))
+        .route("/wiki/", get(wiki_page))
+        .route("/wiki/exec", post(wiki_exec))
+        .route("/wiki/complete", get(wiki_complete))
         .route("/cubetime", get(cubetime))
         .route("/cubetime/", get(cubetime))
         .route("/cubetime/play", get(cubetime_play))

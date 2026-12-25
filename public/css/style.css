@@ -96,10 +96,39 @@ video.interstitial {
 }
 
 header,
+#wiki-link-row,
 #social-links-container {
   position: relative;
   z-index: 1;
   transition: opacity 0.35s ease;
+}
+
+#wiki-link-row {
+  margin-top: 18px;
+}
+
+#wiki-terminal-btn {
+  display: inline-block;
+  padding: 9px 20px;
+  background: rgba(6, 18, 10, 0.88);
+  border: 2px solid #46ff7a;
+  border-radius: 6px;
+  color: #46ff7a;
+  font-family: "Courier New", ui-monospace, monospace;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-decoration: none;
+  text-shadow: 0 0 8px rgba(70, 255, 122, 0.65);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45), 0 0 14px rgba(70, 255, 122, 0.22);
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease;
+}
+
+#wiki-terminal-btn:hover {
+  background: rgba(70, 255, 122, 0.2);
+  color: #d8ffe2;
+  box-shadow: 0 4px 22px rgba(0, 0, 0, 0.5), 0 0 22px rgba(70, 255, 122, 0.55);
+  transform: translateY(-1px);
 }
 
 #video-container {
@@ -299,11 +328,13 @@ body.theater-mode #theater-backdrop {
 }
 
 body.theater-mode header,
+body.theater-mode #wiki-link-row,
 body.theater-mode #social-links-container {
   opacity: 0.14;
 }
 
 body.theater-mode header:hover,
+body.theater-mode #wiki-link-row:hover,
 body.theater-mode #social-links-container:hover {
   opacity: 0.6;
 }

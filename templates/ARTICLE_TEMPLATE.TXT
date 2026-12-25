@@ -1,0 +1,28 @@
+============================================================
+  FILE: ARTICLE TITLE HERE
+============================================================
+
+  ALIASES           : Optional aliases, separated by commas
+  ORIGIN            : Location or dimension
+  SPECIES           : Human / Bud / Unknown
+  STATUS            : Alive / Dead / Classified
+  FIRST APPEARANCE  : Video or episode title
+
+Write a short intro paragraph summarizing the subject here.
+
+[ HISTORY ]
+----------------------------------------
+
+Main lore, backstory, or events go here. You can add as many
+paragraphs as you want.
+
+[ PERSONALITY / NOTES ]
+----------------------------------------
+
+Additional details, traits, or notable moments.
+
+[ TRIVIA ]
+----------------------------------------
+
+- First trivia bullet point.
+- Second trivia bullet point.

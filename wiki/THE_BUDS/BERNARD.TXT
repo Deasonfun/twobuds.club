@@ -1,0 +1,11 @@
+============================================================
+  FILE: BERNARD
+============================================================
+
+Bernard
+
+  ORIGIN            : The Bud House
+  SPECIES           : Bust
+  FIRST APPEARANCE  : The Greatest Custom Zombies Map of All Time
+
+Bernard controls the Bud House.

@@ -15,7 +15,7 @@ pub fn index_page() -> String {
 		<title>[TWO BUDS]</title>
 		<link rel="icon" type="image/png" href="/favicon.ico">
 		<link rel="stylesheet" href="/css/reset.css"/>
-		<link rel="stylesheet" href="/css/style.css?v=11"/>
+		<link rel="stylesheet" href="/css/style.css?v=12"/>
 		<script src="/js/htmx.min.js"></script>
 	</head>
 	<body>
@@ -48,6 +48,9 @@ pub fn index_page() -> String {
 						</div>
 					</div>
 				</div>
+			</div>
+			<div id="wiki-link-row">
+				<a id="wiki-terminal-btn" href="/wiki">[ WIKI TERMINAL ]</a>
 			</div>
 			<div id="social-links-container">
 				<a href="https://www.youtube.com/channel/UCoJRtvFq6wKvv5YCeocfQIw"><img src="/youtube_logo.png" class="social-links" alt="YouTube"/></a>
@@ -513,7 +516,7 @@ pub fn cubetime_page() -> String {
 	<head>
 		<meta charset="utf-8"/>
 		<title>[TWO BUDS] - CUBETIME</title>
-		<link rel="stylesheet" href="/css/style.css?v=11"/>
+		<link rel="stylesheet" href="/css/style.css?v=12"/>
 		<script src="/js/htmx.min.js"></script>
 		<style>
 			body,
@@ -621,4 +624,459 @@ pub fn cubetime_media_fragment() -> String {
 	})();
 </script>"##
         .to_string()
+}
+
+pub fn wiki_page() -> String {
+    r##"<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8"/>
+		<meta name="viewport" content="width=device-width, initial-scale=1"/>
+		<title>CIA DATA SYSTEM // TWO BUDS WIKI</title>
+		<link rel="icon" type="image/png" href="/favicon.ico">
+		<script src="/js/htmx.min.js"></script>
+		<style>
+			* {
+				box-sizing: border-box;
+			}
+			html, body {
+				margin: 0;
+				padding: 0;
+				width: 100%;
+				height: 100%;
+				overflow: hidden;
+				background: #040505;
+				color: #edf2ef;
+				font-family: "Courier New", "Lucida Console", ui-monospace, monospace;
+			}
+			/* Dark interrogation-room CRT monitor frame */
+			.crt-room {
+				width: 100vw;
+				height: 100vh;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				padding: clamp(10px, 2.2vw, 28px);
+				background: radial-gradient(circle at 50% 45%, #161817 0%, #070808 62%, #000 100%);
+			}
+			.crt-bezel {
+				position: relative;
+				width: min(1160px, 100%);
+				height: min(760px, 100%);
+				background: linear-gradient(160deg, #212321 0%, #111211 45%, #090a09 100%);
+				border-radius: 26px;
+				padding: clamp(14px, 2vw, 26px);
+				box-shadow:
+					inset 0 2px 3px rgba(255, 255, 255, 0.08),
+					inset 0 -4px 10px rgba(0, 0, 0, 0.9),
+					0 24px 70px rgba(0, 0, 0, 0.95),
+					0 0 50px rgba(220, 235, 228, 0.06);
+				display: flex;
+				flex-direction: column;
+			}
+			.crt-screen {
+				position: relative;
+				flex: 1;
+				min-height: 0;
+				background: radial-gradient(ellipse at center, #111513 0%, #080a09 72%, #030404 100%);
+				border-radius: 18px;
+				border: 3px solid #050606;
+				box-shadow:
+					inset 0 0 60px rgba(0, 0, 0, 0.9),
+					inset 0 0 18px rgba(235, 245, 240, 0.08);
+				overflow: hidden;
+				display: flex;
+				flex-direction: column;
+			}
+			/* CRT phosphor scanlines + glass vignette */
+			.crt-screen::before {
+				content: "";
+				position: absolute;
+				inset: 0;
+				background: repeating-linear-gradient(
+					to bottom,
+					rgba(0, 0, 0, 0) 0px,
+					rgba(0, 0, 0, 0) 2px,
+					rgba(0, 0, 0, 0.28) 3px,
+					rgba(0, 0, 0, 0.28) 4px
+				);
+				pointer-events: none;
+				z-index: 4;
+			}
+			.crt-screen::after {
+				content: "";
+				position: absolute;
+				inset: 0;
+				background: radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.68) 100%);
+				pointer-events: none;
+				z-index: 5;
+			}
+			.crt-topbar {
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				padding: 10px 18px;
+				border-bottom: 1px solid rgba(235, 242, 238, 0.22);
+				font-size: 13px;
+				letter-spacing: 0.12em;
+				text-transform: uppercase;
+				color: #eef3f0;
+				text-shadow: 0 0 7px rgba(235, 245, 240, 0.45);
+				background: rgba(255, 255, 255, 0.04);
+				z-index: 2;
+			}
+			.crt-topbar a {
+				color: #46ff7a;
+				text-decoration: none;
+				text-shadow: 0 0 8px rgba(70, 255, 122, 0.6);
+				border: 1px solid rgba(70, 255, 122, 0.5);
+				padding: 3px 10px;
+				font-size: 12px;
+				letter-spacing: 0.1em;
+			}
+			.crt-topbar a:hover {
+				background: rgba(70, 255, 122, 0.18);
+				color: #c8ffd6;
+			}
+			.term-link {
+				color: #f0f4f2;
+				text-decoration: none;
+				text-shadow: 0 0 6px rgba(240, 248, 244, 0.45);
+			}
+			.term-link:hover {
+				color: #ffffff;
+				text-decoration: underline;
+			}
+			.term-scroll {
+				position: relative;
+				flex: 1;
+				min-height: 0;
+				overflow-y: auto;
+				padding: 18px 22px 10px;
+				z-index: 2;
+				text-shadow: 0 0 6px rgba(240, 248, 244, 0.4);
+				animation: crt-flicker 7s infinite;
+			}
+			.term-scroll::-webkit-scrollbar {
+				width: 8px;
+			}
+			.term-scroll::-webkit-scrollbar-track {
+				background: rgba(0, 0, 0, 0.35);
+			}
+			.term-scroll::-webkit-scrollbar-thumb {
+				background: rgba(235, 242, 238, 0.28);
+			}
+			.term-boot,
+			.term-out,
+			.term-doc,
+			.term-err {
+				margin: 6px 0 14px;
+				white-space: pre-wrap;
+				word-wrap: break-word;
+				font-family: inherit;
+				font-size: 15px;
+				line-height: 1.48;
+			}
+			.term-boot {
+				color: #dfe6e2;
+				border-bottom: 1px dashed rgba(235, 242, 238, 0.25);
+				padding-bottom: 12px;
+				margin-bottom: 14px;
+			}
+			.term-cmd {
+				margin-top: 10px;
+				font-size: 15px;
+				font-weight: 700;
+				color: #ffffff;
+			}
+			.term-prompt-echo {
+				color: #cfd8d3;
+			}
+			.term-doc {
+				color: #f3f7f4;
+				background: rgba(255, 255, 255, 0.035);
+				border-left: 2px solid rgba(235, 242, 238, 0.45);
+				padding: 12px 14px;
+			}
+			.term-doc-text {
+				margin: 0;
+				white-space: pre-wrap;
+				word-wrap: break-word;
+				font-family: inherit;
+				font-size: 15px;
+				line-height: 1.48;
+			}
+			.term-img-box {
+				margin: 4px 0 16px;
+				display: inline-block;
+				padding: 8px 10px 10px;
+				border: 1px solid rgba(235, 242, 238, 0.35);
+				background: rgba(0, 0, 0, 0.55);
+			}
+			.term-img-hdr {
+				font-size: 12px;
+				letter-spacing: 0.1em;
+				color: #cfd8d3;
+				margin-bottom: 8px;
+			}
+			.term-crt-img {
+				display: block;
+				width: 224px;
+				height: auto;
+				image-rendering: pixelated;
+				border: 1px solid rgba(235, 242, 238, 0.25);
+				box-shadow: 0 0 14px rgba(235, 245, 240, 0.16);
+				animation: crt-scan-print 0.9s steps(28, end) forwards;
+			}
+			@keyframes crt-scan-print {
+				0% {
+					clip-path: inset(0 0 100% 0);
+				}
+				100% {
+					clip-path: inset(0 0 0 0);
+				}
+			}
+			.term-err {
+				color: #ff6b6b;
+				text-shadow: 0 0 8px rgba(255, 80, 80, 0.55);
+			}
+			.term-input-form {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				padding: 12px 22px 16px;
+				border-top: 1px solid rgba(235, 242, 238, 0.18);
+				background: rgba(0, 0, 0, 0.45);
+				z-index: 3;
+			}
+			#prompt-path {
+				font-size: 16px;
+				font-weight: 700;
+				white-space: nowrap;
+				color: #ffffff;
+				text-shadow: 0 0 7px rgba(245, 250, 247, 0.55);
+			}
+			#cmd-input {
+				flex: 1;
+				background: transparent;
+				border: none;
+				outline: none;
+				color: #ffffff;
+				caret-color: #ffffff;
+				font-family: inherit;
+				font-size: 16px;
+				font-weight: 700;
+				letter-spacing: 0.04em;
+				text-shadow: 0 0 6px rgba(245, 250, 247, 0.5);
+			}
+			#cmd-input::placeholder {
+				color: rgba(235, 242, 238, 0.35);
+			}
+			.crt-led-bar {
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				padding: 8px 10px 0;
+				font-size: 11px;
+				letter-spacing: 0.16em;
+				color: #4e5a50;
+				user-select: none;
+			}
+			.crt-led {
+				display: inline-block;
+				width: 9px;
+				height: 9px;
+				border-radius: 50%;
+				background: #38ff6c;
+				box-shadow: 0 0 8px #38ff6c;
+				margin-right: 6px;
+				vertical-align: middle;
+			}
+			@keyframes crt-flicker {
+				0%, 100% { opacity: 1; }
+				97% { opacity: 1; }
+				98% { opacity: 0.94; }
+				99% { opacity: 1; }
+			}
+		</style>
+	</head>
+	<body>
+		<div class="crt-room">
+			<div class="crt-bezel">
+				<div class="crt-screen" onclick="var i = document.getElementById('cmd-input'); if (i && window.getSelection().toString() === '') i.focus();">
+					<div class="crt-topbar">
+						<span>CIA DATA SYSTEM // TWO BUDS ARCHIVE</span>
+						<a href="/">[ DISCONNECT ]</a>
+					</div>
+					<div id="term-scroll" class="term-scroll">
+						<pre class="term-boot">CENTRAL INTELLIGENCE AGENCY // TERMINAL 04-B
+TWO BUDS INTELLIGENCE ARCHIVE v1.968 -- ACCESS GRANTED
+------------------------------------------------------------
+COMMANDS:
+  DIR              LIST FOLDERS AND ARTICLES
+  CD &lt;FOLDER&gt;      ENTER FOLDER (CD .. TO GO BACK)
+  OPEN &lt;FILE&gt;      OPEN AN ARTICLE (.TXT OPTIONAL)
+  HELP             SHOW ALL COMMANDS
+  CLS              CLEAR SCREEN
+  EXIT             RETURN TO TWO BUDS TV
+  TAB              AUTOCOMPLETE COMMANDS, FOLDERS &amp; FILES</pre>
+						<div id="terminal-output"></div>
+					</div>
+					<form
+						id="term-form"
+						class="term-input-form"
+						hx-post="/wiki/exec"
+						hx-target="#terminal-output"
+						hx-swap="beforeend"
+						hx-on::after-request="var inp = document.getElementById('cmd-input'); if (inp) { inp.value = ''; inp.focus(); } var sc = document.getElementById('term-scroll'); if (sc) sc.scrollTop = sc.scrollHeight;"
+					>
+						<span id="prompt-path">C:\WIKI&gt;</span>
+						<input id="cwd-input" type="hidden" name="cwd" value=""/>
+						<input
+							id="cmd-input"
+							name="cmd"
+							type="text"
+							autocomplete="off"
+							autocorrect="off"
+							autocapitalize="off"
+							spellcheck="false"
+							autofocus
+							placeholder="TYPE DIR, CD, OPEN, OR HELP..."
+						/>
+					</form>
+				</div>
+				<div class="crt-led-bar">
+					<span><span class="crt-led"></span>PWR // PHOSPHOR CRT-68</span>
+					<span>TWO BUDS ARCHIVE // CLEARANCE: TOP SECRET</span>
+				</div>
+			</div>
+		</div>
+		<script>
+			window.scrollTerm = function () {
+				var sc = document.getElementById('term-scroll');
+				if (sc) sc.scrollTop = sc.scrollHeight;
+				var inp = document.getElementById('cmd-input');
+				if (inp) inp.focus();
+			};
+
+			(function () {
+				var inp = document.getElementById('cmd-input');
+				var form = document.getElementById('term-form');
+				var history = [];
+				var histIdx = -1;
+				var tabMatches = [];
+				var tabIdx = 0;
+				var tabBaseCmd = '';
+
+				var COMMANDS = ['DIR', 'CD', 'OPEN', 'HELP', 'CLS', 'CLEAR', 'WHOAMI', 'EXIT'];
+
+				function resetTab() {
+					tabMatches = [];
+					tabIdx = 0;
+					tabBaseCmd = '';
+				}
+
+				form.addEventListener('submit', function () {
+					var val = inp.value.trim();
+					if (val) {
+						history.push(val);
+						histIdx = history.length;
+					}
+					resetTab();
+				});
+
+				inp.addEventListener('input', resetTab);
+
+				inp.addEventListener('keydown', function (e) {
+					if (e.key === 'Tab') {
+						e.preventDefault();
+						var val = inp.value;
+
+						// Cycle through cached matches on repeated Tab presses
+						if (tabMatches.length > 1) {
+							tabIdx = (tabIdx + 1) % tabMatches.length;
+							inp.value = tabBaseCmd + tabMatches[tabIdx];
+							return;
+						}
+
+						var spaceIdx = val.indexOf(' ');
+						if (spaceIdx === -1) {
+							var pfx = val.trim().toUpperCase();
+							var hits = COMMANDS.filter(function (c) { return c.indexOf(pfx) === 0; });
+							if (hits.length === 1) {
+								inp.value = hits[0] + (hits[0] === 'CD' || hits[0] === 'OPEN' ? ' ' : '');
+							} else if (hits.length > 1) {
+								tabMatches = hits;
+								tabIdx = 0;
+								tabBaseCmd = '';
+								inp.value = hits[0];
+							}
+							return;
+						}
+
+						var cmd = val.slice(0, spaceIdx).trim().toUpperCase();
+						var arg = val.slice(spaceIdx + 1).trim();
+						var cwdEl = document.getElementById('cwd-input');
+						var cwd = cwdEl ? cwdEl.value : '';
+
+						fetch('/wiki/complete?cwd=' + encodeURIComponent(cwd) + '&cmd=' + encodeURIComponent(cmd) + '&prefix=' + encodeURIComponent(arg))
+							.then(function (r) { return r.json(); })
+							.then(function (list) {
+								if (!list || list.length === 0) return;
+								tabBaseCmd = cmd + ' ';
+								if (list.length === 1) {
+									inp.value = tabBaseCmd + list[0];
+								} else {
+									tabMatches = list;
+									tabIdx = 0;
+									inp.value = tabBaseCmd + list[0];
+								}
+							})
+							.catch(function () {});
+						return;
+					}
+
+					if (e.key === 'ArrowUp') {
+						if (history.length > 0 && histIdx > 0) {
+							e.preventDefault();
+							histIdx--;
+							inp.value = history[histIdx];
+							resetTab();
+						}
+					} else if (e.key === 'ArrowDown') {
+						if (histIdx < history.length - 1) {
+							e.preventDefault();
+							histIdx++;
+							inp.value = history[histIdx];
+							resetTab();
+						} else {
+							histIdx = history.length;
+							inp.value = '';
+							resetTab();
+						}
+					}
+				});
+
+				window.addEventListener('load', function () {
+					if (inp) inp.focus();
+				});
+			})();
+		</script>
+	</body>
+</html>
+"##
+    .to_string()
+}
+
+pub fn wiki_exec_fragment(output_html: &str, new_cwd: &str, prompt: &str, clear_screen: bool) -> String {
+    let escaped_cwd = escape_html(new_cwd);
+    let escaped_prompt = escape_html(prompt);
+    let clear_oob = if clear_screen {
+        r##"<div id="terminal-output" hx-swap-oob="innerHTML"></div>"##
+    } else {
+        ""
+    };
+    format!(
+        r##"{output_html}{clear_oob}<span id="prompt-path" hx-swap-oob="outerHTML">{escaped_prompt}</span><input id="cwd-input" type="hidden" name="cwd" value="{escaped_cwd}" hx-swap-oob="outerHTML"/>"##
+    )
 }
