@@ -19,11 +19,11 @@ body {
   justify-content: flex-start;
   box-sizing: border-box;
   padding: 20px 0 16px;
-  cursor: url('../cursor.ico'), auto;
+  cursor: url('../cursor.png') 7 0, auto;
 }
 
-a, video, img {
-  cursor: url('../cursor2.ico'), auto;
+a, button, video, img {
+  cursor: url('../cursor2.png') 12 0, pointer;
 }
 
 #header-image{
@@ -167,12 +167,12 @@ header,
 
 #video-wrapper img.static_screen {
   image-rendering: pixelated;
-  cursor: url('../cursor2.ico'), pointer;
+  cursor: url('../cursor2.png') 12 0, pointer;
 }
 
 #video-wrapper.static-home-trigger {
   overflow: hidden;
-  cursor: url('../cursor2.ico'), pointer;
+  cursor: url('../cursor2.png') 12 0, pointer;
 }
 
 #video-wrapper img.static_blurred {
@@ -218,7 +218,7 @@ header,
   position: absolute;
   inset: 0;
   z-index: 2;
-  cursor: url('../cursor2.ico'), pointer;
+  cursor: url('../cursor2.png') 12 0, pointer;
 }
 
 /* Custom media controls bar (shown in theater mode) */
@@ -264,7 +264,7 @@ header,
   padding: 5px 10px;
   font-size: 13px;
   line-height: 1;
-  cursor: url('../cursor2.ico'), pointer;
+  cursor: url('../cursor2.png') 12 0, pointer;
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 

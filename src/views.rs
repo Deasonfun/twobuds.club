@@ -15,7 +15,7 @@ pub fn index_page() -> String {
 		<title>[TWO BUDS]</title>
 		<link rel="icon" type="image/png" href="/favicon.ico">
 		<link rel="stylesheet" href="/css/reset.css"/>
-		<link rel="stylesheet" href="/css/style.css?v=13"/>
+		<link rel="stylesheet" href="/css/style.css?v=14"/>
 		<script src="/js/htmx.min.js"></script>
 	</head>
 	<body>
@@ -60,10 +60,11 @@ pub fn index_page() -> String {
 				>[ WIKI TERMINAL ]</button>
 			</div>
 			<div id="social-links-container">
-				<a href="https://www.youtube.com/channel/UCoJRtvFq6wKvv5YCeocfQIw"><img src="/youtube_logo.png" class="social-links" alt="YouTube"/></a>
-				<a href="https://twitter.com/twobuds_?s=20"><img src="/twitter_logo.png" class="social-links" alt="Twitter"/></a>
-				<a href="https://discord.com/invite/uU8RWNh"><img src="/discord_logo.png" class="social-links" alt="Discord"/></a>
-				<a href="https://github.com/Deasonfun/twobuds.club"><img src="/github_logo.png" class="social-links" alt="GitHub"/></a>
+				<a href="https://www.youtube.com/channel/UCoJRtvFq6wKvv5YCeocfQIw"><img src="/youtube_logo.png?v=2" class="social-links" alt="YouTube"/></a>
+				<a href="https://twitter.com/twobuds_?s=20"><img src="/twitter_logo.png?v=2" class="social-links" alt="X"/></a>
+				<a href="https://www.instagram.com/twobuds_/"><img src="/instagram_logo.png?v=2" class="social-links" alt="Instagram"/></a>
+				<a href="https://discord.com/invite/uU8RWNh"><img src="/discord_logo.png?v=2" class="social-links" alt="Discord"/></a>
+				<a href="https://github.com/Deasonfun/twobuds.club"><img src="/github_logo.png?v=2" class="social-links" alt="GitHub"/></a>
 			</div>
 		</center>
 		<img id="the-hand" src="/the_hand.png?v=5" alt="" aria-hidden="true"/>
@@ -732,7 +733,7 @@ pub fn cubetime_page() -> String {
 	<head>
 		<meta charset="utf-8"/>
 		<title>[TWO BUDS] - CUBETIME</title>
-		<link rel="stylesheet" href="/css/style.css?v=13"/>
+		<link rel="stylesheet" href="/css/style.css?v=14"/>
 		<script src="/js/htmx.min.js"></script>
 		<style>
 			body,
