@@ -3,3 +3,6 @@ node_modules/
 .DS_Store
 zork/*.o
 zork/dsave.dat
+public/content/video/twobuds/*
+!public/content/video/twobuds/celebrate_video.mp4
+!public/content/video/twobuds/sword_made_of_iron.mp4

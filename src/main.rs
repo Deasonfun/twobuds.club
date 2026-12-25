@@ -26,35 +26,46 @@ const CLIP_URL_PREFIX: &str = "/content/video/twobuds/";
 
 #[derive(Clone)]
 struct AppState {
-    clips: Arc<Vec<String>>,
     playlist: Arc<Mutex<PlaylistState>>,
     zork: Arc<zork::ZorkManager>,
 }
 
 struct PlaylistState {
+    known_clips: Vec<String>,
     queue: Vec<String>,
     pos: usize,
     rng: StdRng,
 }
 
 impl PlaylistState {
-    fn new(clips: &[String]) -> Self {
+    fn new(clips: Vec<String>) -> Self {
         let mut rng = StdRng::from_os_rng();
-        let mut queue = clips.to_vec();
+        let mut queue = clips.clone();
         queue.shuffle(&mut rng);
         Self {
+            known_clips: clips,
             queue,
             pos: 0,
             rng,
         }
     }
 
-    fn next_clip(&mut self, clips: &[String]) -> Option<String> {
-        if clips.is_empty() {
+    fn sync_clips(&mut self, fresh_clips: Vec<String>) {
+        if fresh_clips != self.known_clips {
+            self.known_clips = fresh_clips.clone();
+            self.queue = fresh_clips;
+            self.queue.shuffle(&mut self.rng);
+            self.pos = 0;
+        }
+    }
+
+    fn next_clip(&mut self, fresh_clips: Vec<String>) -> Option<String> {
+        self.sync_clips(fresh_clips);
+        if self.known_clips.is_empty() {
             return None;
         }
         if self.queue.is_empty() || self.pos >= self.queue.len() {
-            self.queue = clips.to_vec();
+            self.queue = self.known_clips.clone();
             self.queue.shuffle(&mut self.rng);
             self.pos = 0;
         }
@@ -66,6 +77,19 @@ impl PlaylistState {
     fn random_duration_secs(&mut self) -> u32 {
         self.rng.random_range(20..=30)
     }
+}
+
+fn percent_encode_segment(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    for b in input.bytes() {
+        let safe = b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~');
+        if safe {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
 }
 
 fn load_clips(folder: &str) -> Vec<String> {
@@ -86,7 +110,7 @@ fn load_clips(folder: &str) -> Vec<String> {
             if name.starts_with('.') {
                 return None;
             }
-            Some(format!("{CLIP_URL_PREFIX}{name}"))
+            Some(format!("{CLIP_URL_PREFIX}{}", percent_encode_segment(&name)))
         })
         .collect();
 
@@ -98,9 +122,9 @@ async fn index() -> Html<String> {
     Html(views::index_page())
 }
 
-async fn get_clips(State(state): State<AppState>) -> Json<Vec<String>> {
+async fn get_clips() -> Json<Vec<String>> {
     println!("Getting data...");
-    Json((*state.clips).clone())
+    Json(load_clips(CLIP_FOLDER))
 }
 
 async fn tv_interstitial() -> Html<String> {
@@ -117,10 +141,11 @@ async fn tv_next(
     Query(query): Query<NextClipQuery>,
 ) -> Html<String> {
     let theater = query.theater.unwrap_or(false);
+    let fresh_clips = load_clips(CLIP_FOLDER);
     let next = {
         let mut playlist = state.playlist.lock().expect("playlist mutex poisoned");
         playlist
-            .next_clip(&state.clips)
+            .next_clip(fresh_clips)
             .map(|clip| (clip, playlist.random_duration_secs()))
     };
 
@@ -249,8 +274,7 @@ async fn main() {
     println!("{clips:?}");
 
     let state = AppState {
-        playlist: Arc::new(Mutex::new(PlaylistState::new(&clips))),
-        clips: Arc::new(clips),
+        playlist: Arc::new(Mutex::new(PlaylistState::new(clips))),
         zork: Arc::new(zork::ZorkManager::new()),
     };
 
