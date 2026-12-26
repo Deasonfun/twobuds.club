@@ -691,13 +691,17 @@
 				var transformY = invDet * (-planeY * sx + planeX * sy);
 				if (transformY <= 0.18) continue;
 
+				// Stop zombies ballooning when they get right up on the player:
+				// size them as if they were at least 0.6 units away.
+				var depth = Math.max(transformY, 0.6);
+
 				var screenX = Math.floor((RENDER_W / 2) * (1 + transformX / transformY));
-				var spriteH = Math.floor((RENDER_H / transformY) * 0.95);
+				var spriteH = Math.floor((RENDER_H / depth) * 0.72);
 				var spriteW = Math.floor(spriteH * (sp.naturalWidth / sp.naturalHeight));
 
 				// Collapse downward slightly during death frame
 				var yDrop = z.dead ? Math.floor((1 - z.deathTimer / 0.65) * spriteH * 0.28) : 0;
-				var drawBottom = Math.floor(halfH + (RENDER_H / transformY) * 0.5) + yDrop;
+				var drawBottom = Math.floor(halfH + (RENDER_H / depth) * 0.5) + yDrop;
 				var drawTop = drawBottom - spriteH;
 				var drawLeft = Math.floor(screenX - spriteW / 2);
 
