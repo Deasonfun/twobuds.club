@@ -18,7 +18,10 @@
 		var slot = document.getElementById('crt-game-slot');
 		if (slot) slot.innerHTML = '';
 		var inp = document.getElementById('cmd-input');
-		if (inp) inp.focus();
+		if (inp) {
+			inp.value = '';
+			inp.focus();
+		}
 	};
 
 	window.initTwoBudsGame = function () {
@@ -347,6 +350,7 @@
 
 		function onResumeClick(e) {
 			if (e) e.stopPropagation();
+			releaseTerminalFocus();
 			if (player.dead) {
 				resetGame();
 			}
@@ -372,7 +376,19 @@
 				if (hasStarted && pauseTitle && !player.dead) pauseTitle.textContent = 'PAUSED';
 				startOverlay.classList.remove('hidden');
 			} else {
+				releaseTerminalFocus();
 				startOverlay.classList.add('hidden');
+			}
+		}
+
+		// The terminal prompt shares the page with the game. While the game
+		// owns the mouse, the prompt must not hold focus, or keystrokes land
+		// in the input as well as in the game.
+		function releaseTerminalFocus() {
+			var inp = document.getElementById('cmd-input');
+			if (inp) {
+				inp.value = '';
+				if (document.activeElement === inp) inp.blur();
 			}
 		}
 
@@ -388,6 +404,8 @@
 		}
 
 		function onKeyDown(e) {
+			var t = e.target;
+			if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
 			keys[e.code] = true;
 			if (e.code === 'KeyR' && startOverlay.classList.contains('hidden')) {
 				reload();
@@ -395,6 +413,8 @@
 		}
 
 		function onKeyUp(e) {
+			// Always clear, even if focus has slipped to the prompt: a stuck
+			// key would make the player drift forever.
 			keys[e.code] = false;
 		}
 
