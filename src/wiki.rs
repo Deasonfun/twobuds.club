@@ -387,14 +387,81 @@ pub fn execute_command(raw_cmd: &str, current_cwd: &str) -> ExecResult {
             }
         }
         "HELP" | "?" => {
-            let help_text = "\
+            let help_text = match arg.to_uppercase().as_str() {
+                "" => "\
 AVAILABLE COMMANDS:
   DIR              LIST DIRECTORIES AND FILES IN CURRENT FOLDER
+                   ALIASES: LS
+                   USAGE: DIR [PATH]
+                   EXAMPLE: DIR THE_BUDS
   CD <DIR>         ENTER A SUBFOLDER (USE 'CD ..' TO GO BACK, 'CD /' FOR ROOT)
+                   USAGE: CD <DIR>
+                   EXAMPLE: CD LOCATIONS
   OPEN <FILE>      OPEN AND READ A .TXT ARTICLE (.TXT EXTENSION OPTIONAL)
-  CLS / CLEAR      CLEAR TERMINAL SCREEN
+                   ALIASES: CAT, TYPE, READ
+                   USAGE: OPEN <FILENAME>
+                   EXAMPLE: OPEN MAIN_PAGE
+  CLS              CLEAR TERMINAL SCREEN
+                   ALIASES: CLEAR
+                   USAGE: CLS
   WHOAMI           DISPLAY CURRENT TERMINAL OPERATOR
-  EXIT             DISCONNECT AND RETURN TO TWO BUDS TV";
+                   ALIASES: LOGIN
+                   USAGE: WHOAMI
+  EXIT             DISCONNECT AND RETURN TO TWO BUDS TV
+                   ALIASES: HOME, QUIT
+                   USAGE: EXIT
+
+TYPE 'HELP <COMMAND>' FOR MORE DETAIL ON ANY COMMAND.",
+                "DIR" | "LS" => "\
+DIR - LIST DIRECTORY CONTENTS
+ALIASES: LS
+USAGE: DIR [PATH]
+  With no argument, lists the current folder. With a path, lists that folder
+  instead (relative or absolute, case-insensitive).
+EXAMPLES:
+  DIR
+  DIR THE_BUDS
+  DIR /LOCATIONS",
+                "CD" => "\
+CD - CHANGE DIRECTORY
+USAGE: CD <DIR>
+  Enter a subfolder. 'CD ..' goes back one level, 'CD /' returns to the wiki
+  root. With no argument, prints the current path.
+EXAMPLES:
+  CD LOCATIONS
+  CD ..
+  CD /",
+                "OPEN" | "CAT" | "TYPE" | "READ" => "\
+OPEN - READ AN ARTICLE
+ALIASES: CAT, TYPE, READ
+USAGE: OPEN <FILENAME>
+  Open and read a .TXT article. The .TXT extension is optional and lookup is
+  case-insensitive. If an image is on file for the article, it is shown
+  alongside the text.
+EXAMPLES:
+  OPEN MAIN_PAGE
+  OPEN THE_BUDS/PROFILE.TXT
+  TYPE README",
+                "CLS" | "CLEAR" => "\
+CLS - CLEAR THE SCREEN
+ALIASES: CLEAR
+USAGE: CLS
+  Erases the terminal screen and returns a fresh prompt.",
+                "WHOAMI" | "LOGIN" => "\
+WHOAMI - OPERATOR IDENTIFICATION
+ALIASES: LOGIN
+USAGE: WHOAMI
+  Displays the current terminal operator and archive access level.",
+                "EXIT" | "HOME" | "QUIT" => "\
+EXIT - DISCONNECT
+ALIASES: HOME, QUIT
+USAGE: EXIT
+  Disconnects the terminal and returns to TWO BUDS TV.",
+                other => &format!(
+                    "ERROR: NO HELP AVAILABLE FOR '{}'. VALID TOPICS: DIR, CD, OPEN, CLS, WHOAMI, EXIT.",
+                    other
+                ),
+            };
             ExecResult {
                 new_cwd: current_cwd.to_string(),
                 output_html: format!("{echo}<pre class=\"term-out\">{}</pre>", escape_html(help_text)),
