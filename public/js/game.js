@@ -145,7 +145,7 @@
 			'shotgun_1', 'shotgun_2', 'shotgun_3',
 			'shotgun_4', 'shotgun_5', 'shotgun_6',
 			'shotgun_shoot',
-			'zombie_1', 'zombie_2', 'zombie_attack', 'zombie_die',
+			'zombie_1', 'zombie_2', 'zombie_attack', 'zombie_die', 'zombie_head',
 			'zombie_run_1', 'zombie_run_2', 'zombie_run_3', 'zombie_run_4'
 		].forEach(function (name) {
 			var im = new Image();
@@ -757,6 +757,12 @@
 				}
 				ctx.closePath();
 				ctx.fill();
+				// Zombie head next to the arrow (arrow at the edge, head inside it)
+				var head = sprites['zombie_head'];
+				if (head && head.complete && head.naturalWidth > 0) {
+					var hx = side === 'right' ? RENDER_W - 43 : 21;
+					ctx.drawImage(head, hx, cy - 9, 22, 18);
+				}
 			}
 
 			// Draw Olympia directly onto the canvas
