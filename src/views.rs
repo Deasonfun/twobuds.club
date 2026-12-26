@@ -15,7 +15,7 @@ pub fn index_page() -> String {
 		<title>[TWO BUDS]</title>
 		<link rel="icon" type="image/png" href="/favicon.ico">
 		<link rel="stylesheet" href="/css/reset.css"/>
-		<link rel="stylesheet" href="/css/style.css?v=16"/>
+		<link rel="stylesheet" href="/css/style.css?v=17"/>
 		<script src="/js/htmx.min.js"></script>
 	</head>
 	<body>
@@ -734,7 +734,7 @@ pub fn cubetime_page() -> String {
 	<head>
 		<meta charset="utf-8"/>
 		<title>[TWO BUDS] - CUBETIME</title>
-		<link rel="stylesheet" href="/css/style.css?v=16"/>
+		<link rel="stylesheet" href="/css/style.css?v=17"/>
 		<script src="/js/htmx.min.js"></script>
 		<style>
 			body,
@@ -1218,6 +1218,17 @@ pub fn wiki_page(sid: &str) -> String {
 				cursor: pointer;
 			}
 			#crt-game-stage #game-exit-btn:hover { background: rgba(70, 255, 122, 0.2); color: #c8ffd6; }
+			#crt-game-stage #hud-bottom-left {
+				position: absolute;
+				left: 18px;
+				bottom: 14px;
+				z-index: 10;
+				text-align: left;
+				text-shadow: 0 0 8px rgba(238, 246, 242, 0.45), 0 2px 5px rgba(0, 0, 0, 0.9);
+			}
+			#crt-game-stage #hud-round { font-size: 22px; font-weight: 700; letter-spacing: 0.12em; color: #eef6f2; }
+			#crt-game-stage #hud-points { font-size: 14px; letter-spacing: 0.1em; color: rgba(238, 246, 242, 0.85); margin-top: 2px; }
+			#crt-game-stage #hud-hp { font-size: 13px; letter-spacing: 0.12em; color: rgba(238, 246, 242, 0.78); margin-top: 2px; }
 			#crt-game-stage #hud-bottom-right {
 				position: absolute;
 				right: 18px;
@@ -1884,6 +1895,11 @@ pub fn game_crt_fragment() -> String {
 	<div id="crt-game-stage">
 		<canvas id="game-canvas"></canvas>
 		<div id="crosshair"></div>
+		<div id="hud-bottom-left">
+			<div id="hud-round">ROUND 1</div>
+			<div id="hud-points">500</div>
+			<div id="hud-hp">HP 100</div>
+		</div>
 		<div id="hud-bottom-right">
 			<div id="weapon-name">OLYMPIA</div>
 			<div id="ammo-display"><span id="ammo-mag">2</span> / <span id="ammo-res">38</span></div>
@@ -1908,7 +1924,7 @@ pub fn game_crt_fragment() -> String {
 				boot();
 			} else {
 				var s = document.createElement('script');
-				s.src = '/js/game.js?v=6';
+				s.src = '/js/game.js?v=7';
 				s.onload = boot;
 				document.body.appendChild(s);
 			}
@@ -1926,7 +1942,7 @@ pub fn game_page() -> String {
 		<meta name="viewport" content="width=device-width, initial-scale=1"/>
 		<title>[TWO BUDS] - ELEMENT 115</title>
 		<link rel="icon" type="image/png" href="/favicon.ico">
-		<link rel="stylesheet" href="/css/style.css?v=16"/>
+		<link rel="stylesheet" href="/css/style.css?v=17"/>
 		<style>
 			html, body {
 				margin: 0;
@@ -1952,6 +1968,11 @@ pub fn game_page() -> String {
 							<div id="crt-game-stage">
 								<canvas id="game-canvas"></canvas>
 								<div id="crosshair"></div>
+								<div id="hud-bottom-left">
+									<div id="hud-round">ROUND 1</div>
+									<div id="hud-points">500</div>
+									<div id="hud-hp">HP 100</div>
+								</div>
 								<div id="hud-bottom-right">
 									<div id="weapon-name">OLYMPIA</div>
 									<div id="ammo-display"><span id="ammo-mag">2</span> / <span id="ammo-res">38</span></div>
@@ -1974,7 +1995,7 @@ pub fn game_page() -> String {
 				</div>
 			</div>
 		</div>
-		<script src="/js/game.js?v=6"></script>
+		<script src="/js/game.js?v=7"></script>
 		<script>
 			window.addEventListener('load', function () {
 				if (window.initTwoBudsGame) window.initTwoBudsGame();
