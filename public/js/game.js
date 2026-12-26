@@ -725,6 +725,40 @@
 				ctx.restore();
 			}
 
+			// Offscreen zombie indicators: arrow at the screen edge pointing
+			// toward any live zombie outside the view (including behind you).
+			var sideCount = { left: 0, right: 0 };
+			for (var zi = 0; zi < zombies.length; zi++) {
+				var oz = zombies[zi];
+				if (oz.dead) continue;
+				var osx = oz.x - player.x;
+				var osy = oz.y - player.y;
+				var oTransformY = invDet * (-planeY * osx + planeX * osy);
+				var oScreenX = oTransformY > 0.18
+					? (RENDER_W / 2) * (1 + (invDet * (dirY * osx - dirX * osy)) / oTransformY)
+					: NaN;
+				if (oTransformY > 0.18 && oScreenX >= 0 && oScreenX < RENDER_W) continue;
+				var rel = Math.atan2(osy, osx) - player.angle;
+				while (rel > Math.PI) rel -= Math.PI * 2;
+				while (rel < -Math.PI) rel += Math.PI * 2;
+				var side = rel >= 0 ? 'right' : 'left';
+				var slot = sideCount[side]++;
+				var cy = halfH + (slot - 1) * 16;
+				ctx.fillStyle = '#ff4040';
+				ctx.beginPath();
+				if (side === 'right') {
+					ctx.moveTo(RENDER_W - 4, cy);
+					ctx.lineTo(RENDER_W - 18, cy - 9);
+					ctx.lineTo(RENDER_W - 18, cy + 9);
+				} else {
+					ctx.moveTo(4, cy);
+					ctx.lineTo(18, cy - 9);
+					ctx.lineTo(18, cy + 9);
+				}
+				ctx.closePath();
+				ctx.fill();
+			}
+
 			// Draw Olympia directly onto the canvas
 			var wsp = sprites[weapon.frame];
 			if (wsp && wsp.complete && wsp.naturalWidth > 0) {
