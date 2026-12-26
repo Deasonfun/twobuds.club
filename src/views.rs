@@ -2102,7 +2102,6 @@ fn gallery_section_html() -> String {
 			cursor: pointer;
 			text-align: left;
 			font-family: 'Helvetica Neue', Arial, sans-serif;
-			overflow: hidden;
 			transition: opacity 0.15s ease;
 		}
 		#gallery-section .g-thumb:hover {
@@ -2113,6 +2112,8 @@ fn gallery_section_html() -> String {
 			width: 100%;
 			aspect-ratio: 16 / 9;
 			object-fit: cover;
+			margin-bottom: 8px;
+			box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
 		}
 		#gallery-section .g-caption {
 			display: block;
