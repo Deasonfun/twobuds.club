@@ -15,7 +15,7 @@ pub fn index_page() -> String {
 		<title>[TWO BUDS]</title>
 		<link rel="icon" type="image/png" href="/favicon.ico">
 		<link rel="stylesheet" href="/css/reset.css"/>
-		<link rel="stylesheet" href="/css/style.css?v=17"/>
+		<link rel="stylesheet" href="/css/style.css?v=18"/>
 		<script src="/js/htmx.min.js"></script>
 	</head>
 	<body>
@@ -51,14 +51,15 @@ pub fn index_page() -> String {
 			</div>
 			<div id="wiki-link-row">
 				<button
-					id="wiki-terminal-btn"
-					type="button"
-					hx-get="/wiki/overlay"
-					hx-target="#wiki-overlay"
-					hx-swap="innerHTML"
-					onclick="window.unlockAudio && window.unlockAudio();"
+				id="wiki-terminal-btn"
+				type="button"
+				hx-get="/wiki/overlay"
+				hx-target="#wiki-overlay"
+				hx-swap="innerHTML"
+				onclick="window.unlockAudio && window.unlockAudio();"
 				>[ WIKI TERMINAL ]</button>
 			</div>
+			__GALLERY__
 			<div id="social-links-container">
 				<a href="https://www.youtube.com/channel/UCoJRtvFq6wKvv5YCeocfQIw"><img src="/youtube_logo.png?v=2" class="social-links" alt="YouTube"/></a>
 				<a href="https://twitter.com/twobuds_?s=20"><img src="/twitter_logo.png?v=2" class="social-links" alt="X"/></a>
@@ -619,6 +620,7 @@ pub fn index_page() -> String {
 	</body>
 </html>
 "##.to_string()
+        .replace("__GALLERY__", &gallery_section_html())
 }
 
 pub fn interstitial_fragment() -> String {
@@ -734,7 +736,7 @@ pub fn cubetime_page() -> String {
 	<head>
 		<meta charset="utf-8"/>
 		<title>[TWO BUDS] - CUBETIME</title>
-		<link rel="stylesheet" href="/css/style.css?v=17"/>
+		<link rel="stylesheet" href="/css/style.css?v=18"/>
 		<script src="/js/htmx.min.js"></script>
 		<style>
 			body,
@@ -1942,7 +1944,7 @@ pub fn game_page() -> String {
 		<meta name="viewport" content="width=device-width, initial-scale=1"/>
 		<title>[TWO BUDS] - ELEMENT 115</title>
 		<link rel="icon" type="image/png" href="/favicon.ico">
-		<link rel="stylesheet" href="/css/style.css?v=17"/>
+		<link rel="stylesheet" href="/css/style.css?v=18"/>
 		<style>
 			html, body {
 				margin: 0;
@@ -2001,8 +2003,254 @@ pub fn game_page() -> String {
 				if (window.initTwoBudsGame) window.initTwoBudsGame();
 			});
 		</script>
-	</body>
-</html>
-"##
-    .to_string()
+		</body>
+		</html>
+		"##
+		.to_string()
+		}
+
+		fn url_encode_segment(input: &str) -> String {
+		let mut out = String::new();
+		for &b in input.as_bytes() {
+		match b {
+		b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+		out.push(b as char)
+		}
+		_ => out.push_str(&format!("%{b:02X}")),
+		}
+		}
+		out
+		}
+
+		fn js_string_escape(input: &str) -> String {
+		input
+		.replace('\\', "\\\\")
+		.replace('"', "\\\"")
+		.replace('\n', "\\n")
+		}
+
+fn gallery_section_html() -> String {
+    let mut names: Vec<String> = Vec::new();
+    if let Ok(entries) = std::fs::read_dir("public/gallery") {
+        for entry in entries.flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let lower = name.to_ascii_lowercase();
+            if ["png", "jpg", "jpeg", "webp", "gif"]
+                .iter()
+                .any(|ext| lower.ends_with(ext))
+            {
+                names.push(name);
+            }
+        }
+    }
+    names.sort_by(|a, b| a.to_ascii_lowercase().cmp(&b.to_ascii_lowercase()));
+
+    let mut items = String::new();
+    let mut gallery_js = String::new();
+    for (i, name) in names.iter().enumerate() {
+        let url = format!("/gallery/{}", url_encode_segment(name));
+        let alt = escape_html(name);
+        items.push_str(&format!(
+            "\t\t\t<button type=\"button\" class=\"g-thumb\" data-index=\"{i}\" aria-label=\"{alt}\">\n\t\t\t\t<img src=\"{url}\" loading=\"lazy\" decoding=\"async\" alt=\"{alt}\"/>\n\t\t\t\t<span class=\"g-caption\">{alt}</span>\n\t\t\t</button>\n"
+        ));
+        gallery_js.push_str(&format!(
+            "\t\t{{ src: \"{}\", name: \"{}\" }},\n",
+            url,
+            js_string_escape(name)
+        ));
+    }
+    if items.is_empty() {
+        items = "\t\t\t<p class=\"g-empty\">No images yet.</p>\n".to_string();
+    }
+
+    r##"<section id="gallery-section">
+	<style>
+		/* The base stylesheet locks the page to a 100vh viewport for the
+		   video/terminal layout. The gallery lives below the fold, so
+		   release the lock here (index page only) to let users scroll. */
+		html { height: auto; overflow: visible; }
+		body { height: auto; min-height: 100vh; overflow: visible; }
+		/* While the terminal overlay is up, lock scrolling again; the
+		   main page stays scrollable when it is closed. */
+		html.terminal-open { height: 100%; overflow: hidden; }
+		html.terminal-open body { height: 100vh; overflow: hidden; }
+		#gallery-section {
+			max-width: 1200px;
+			margin: 48px auto 0;
+			padding: 0 24px;
+			box-sizing: border-box;
+			text-align: left;
+		}
+		#gallery-section h2 {
+			margin: 0 0 24px;
+			font-family: 'SugarpunchDEMO', 'Helvetica Neue', Arial, sans-serif;
+			font-size: 34px;
+			font-weight: 700;
+			letter-spacing: 0.08em;
+			text-transform: uppercase;
+			color: #ffffff;
+		}
+		#gallery-section .g-grid {
+			display: grid;
+			grid-template-columns: repeat(2, 1fr);
+			gap: 18px;
+		}
+		#gallery-section .g-thumb {
+			padding: 0;
+			background: none;
+			border: none;
+			cursor: pointer;
+			text-align: left;
+			font-family: 'Helvetica Neue', Arial, sans-serif;
+			overflow: hidden;
+			transition: opacity 0.15s ease;
+		}
+		#gallery-section .g-thumb:hover {
+			opacity: 0.85;
+		}
+		#gallery-section .g-thumb img {
+			display: block;
+			width: 100%;
+			aspect-ratio: 16 / 9;
+			object-fit: cover;
+		}
+		#gallery-section .g-caption {
+			display: block;
+			padding-top: 8px;
+			font-size: 13px;
+			color: #8a8578;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+		#gallery-section .g-empty {
+			grid-column: 1 / -1;
+			text-align: center;
+			color: #8a8578;
+		}
+		#g-lightbox {
+			position: fixed;
+			inset: 0;
+			z-index: 100;
+			display: none;
+			align-items: center;
+			justify-content: center;
+			flex-direction: column;
+			background: rgba(245, 242, 236, 0.97);
+			padding: 24px;
+			box-sizing: border-box;
+		}
+		#g-lightbox.open { display: flex; }
+		#g-lightbox img {
+			max-width: 94vw;
+			max-height: 82vh;
+			object-fit: contain;
+			background: #ffffff;
+			padding: 10px;
+			border: 1px solid #e0dbd0;
+			box-shadow: 0 12px 40px rgba(35, 35, 35, 0.25);
+		}
+		#g-lightbox .g-lb-caption {
+			margin-top: 16px;
+			font-family: Georgia, serif;
+			font-size: 15px;
+			color: #232323;
+			text-align: center;
+		}
+		#g-lightbox .g-lb-counter {
+			margin-top: 4px;
+			font-family: 'Helvetica Neue', Arial, sans-serif;
+			font-size: 12px;
+			letter-spacing: 0.14em;
+			color: #8a8578;
+		}
+		#g-lightbox .g-lb-btn {
+			position: absolute;
+			padding: 10px 18px;
+			background: #ffffff;
+			border: 1px solid #cfc9bb;
+			border-radius: 999px;
+			color: #232323;
+			font-family: 'Helvetica Neue', Arial, sans-serif;
+			font-size: 15px;
+			cursor: pointer;
+			box-shadow: 0 2px 8px rgba(35, 35, 35, 0.12);
+		}
+		#g-lightbox .g-lb-btn:hover { background: #232323; color: #f5f2ec; }
+		#g-lb-prev { left: 20px; top: 50%; transform: translateY(-50%); }
+		#g-lb-next { right: 20px; top: 50%; transform: translateY(-50%); }
+		#g-lb-close { top: 20px; right: 20px; }
+		@media (max-width: 640px) {
+			#gallery-section .g-grid { grid-template-columns: 1fr; gap: 12px; }
+			#g-lb-prev { left: 8px; }
+			#g-lb-next { right: 8px; }
+		}
+	</style>
+	<h2>The Gallery</h2>
+	<div class="g-grid">
+__ITEMS__
+	</div>
+</section>
+<div id="g-lightbox" role="dialog" aria-modal="true" aria-label="Image viewer">
+	<button type="button" class="g-lb-btn" id="g-lb-close">Close</button>
+	<button type="button" class="g-lb-btn" id="g-lb-prev">&#8592;</button>
+	<img id="g-lb-img" src="" alt=""/>
+	<button type="button" class="g-lb-btn" id="g-lb-next">&#8594;</button>
+	<div class="g-lb-caption" id="g-lb-caption"></div>
+	<div class="g-lb-counter" id="g-lb-counter"></div>
+</div>
+<script>
+	var GALLERY = [
+__GALLERY_JS__
+	];
+	var gLightbox = document.getElementById('g-lightbox');
+	var gLightboxImg = document.getElementById('g-lb-img');
+	var gLightboxCaption = document.getElementById('g-lb-caption');
+	var gLightboxCounter = document.getElementById('g-lb-counter');
+	var gCurrent = 0;
+	function openGallery(index) {
+		if (!GALLERY.length) return;
+		gCurrent = ((index % GALLERY.length) + GALLERY.length) % GALLERY.length;
+		gLightboxImg.src = GALLERY[gCurrent].src;
+		gLightboxImg.alt = GALLERY[gCurrent].name;
+		gLightboxCaption.textContent = GALLERY[gCurrent].name;
+		gLightboxCounter.textContent = (gCurrent + 1) + ' / ' + GALLERY.length;
+		gLightbox.classList.add('open');
+		document.body.style.overflow = 'hidden';
+	}
+	function closeGallery() {
+		gLightbox.classList.remove('open');
+		document.body.style.overflow = '';
+		gLightboxImg.src = '';
+	}
+	document.querySelectorAll('.g-thumb').forEach(function (btn) {
+		btn.addEventListener('click', function () {
+			openGallery(parseInt(btn.getAttribute('data-index'), 10));
+		});
+	});
+	document.getElementById('g-lb-close').addEventListener('click', closeGallery);
+	document.getElementById('g-lb-prev').addEventListener('click', function () { openGallery(gCurrent - 1); });
+	document.getElementById('g-lb-next').addEventListener('click', function () { openGallery(gCurrent + 1); });
+	gLightbox.addEventListener('click', function (e) {
+		if (e.target === gLightbox) closeGallery();
+	});
+	document.addEventListener('keydown', function (e) {
+		if (!gLightbox.classList.contains('open')) return;
+		if (e.key === 'Escape') closeGallery();
+		else if (e.key === 'ArrowLeft') openGallery(gCurrent - 1);
+		else if (e.key === 'ArrowRight') openGallery(gCurrent + 1);
+	});
+	// Lock page scroll only while the terminal overlay is open.
+	document.addEventListener('DOMContentLoaded', function () {
+		var overlay = document.getElementById('wiki-overlay');
+		if (!overlay || !window.MutationObserver) return;
+		var syncScrollLock = function () {
+			document.documentElement.classList.toggle('terminal-open', overlay.classList.contains('open'));
+		};
+		new MutationObserver(syncScrollLock).observe(overlay, { attributes: true, attributeFilter: ['class'] });
+		syncScrollLock();
+	});
+</script>"##
+    .replace("__ITEMS__", &items)
+    .replace("__GALLERY_JS__", &gallery_js)
 }
