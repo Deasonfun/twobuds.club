@@ -407,6 +407,8 @@ AVAILABLE COMMANDS:
   WHOAMI           DISPLAY CURRENT TERMINAL OPERATOR
                    ALIASES: LOGIN
                    USAGE: WHOAMI
+  SNAKE            LAUNCH SNAKE.EXE ON THE PHOSPHOR GRID
+                   USAGE: SNAKE
   EXIT             DISCONNECT AND RETURN TO TWO BUDS TV
                    ALIASES: HOME, QUIT
                    USAGE: EXIT
@@ -452,13 +454,21 @@ WHOAMI - OPERATOR IDENTIFICATION
 ALIASES: LOGIN
 USAGE: WHOAMI
   Displays the current terminal operator and archive access level.",
+                "SNAKE" => "\
+SNAKE - PHOSPHOR SNAKE GAME
+USAGE: SNAKE
+  Launch SNAKE.EXE inside the terminal. Steer with the ARROW KEYS or WASD,
+  eat the red markers to grow and speed up, and do not hit the walls or
+  yourself. SPACE pauses, R restarts, ESC (or Q) quits back to the archive.
+EXAMPLE:
+  SNAKE",
                 "EXIT" | "HOME" | "QUIT" => "\
 EXIT - DISCONNECT
 ALIASES: HOME, QUIT
 USAGE: EXIT
   Disconnects the terminal and returns to TWO BUDS TV.",
                 other => &format!(
-                    "ERROR: NO HELP AVAILABLE FOR '{}'. VALID TOPICS: DIR, CD, OPEN, CLS, WHOAMI, EXIT.",
+                    "ERROR: NO HELP AVAILABLE FOR '{}'. VALID TOPICS: DIR, CD, OPEN, CLS, WHOAMI, SNAKE, EXIT.",
                     other
                 ),
             };

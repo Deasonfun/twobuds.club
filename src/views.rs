@@ -15,7 +15,7 @@ pub fn index_page() -> String {
 		<title>[TWO BUDS]</title>
 		<link rel="icon" type="image/png" href="/favicon.ico">
 		<link rel="stylesheet" href="/css/reset.css"/>
-		<link rel="stylesheet" href="/css/style.css?v=18"/>
+		<link rel="stylesheet" href="/css/style.css?v=20"/>
 		<script src="/js/htmx.min.js"></script>
 	</head>
 	<body>
@@ -736,7 +736,7 @@ pub fn cubetime_page() -> String {
 	<head>
 		<meta charset="utf-8"/>
 		<title>[TWO BUDS] - CUBETIME</title>
-		<link rel="stylesheet" href="/css/style.css?v=18"/>
+		<link rel="stylesheet" href="/css/style.css?v=20"/>
 		<script src="/js/htmx.min.js"></script>
 		<style>
 			body,
@@ -878,20 +878,17 @@ pub fn wiki_page(sid: &str) -> String {
 				align-items: center;
 				justify-content: center;
 				padding: clamp(10px, 2.2vw, 28px);
-				background: radial-gradient(circle at 50% 45%, #161817 0%, #070808 62%, #000 100%);
+				background: #000;
 			}
 			.crt-bezel {
 				position: relative;
 				width: min(1160px, 100%);
 				height: min(760px, 100%);
-				background: linear-gradient(160deg, #212321 0%, #111211 45%, #090a09 100%);
-				border-radius: 26px;
+				background: #000;
+				border: 2px solid #fff;
+				border-radius: 0;
 				padding: clamp(14px, 2vw, 26px);
-				box-shadow:
-					inset 0 2px 3px rgba(255, 255, 255, 0.08),
-					inset 0 -4px 10px rgba(0, 0, 0, 0.9),
-					0 24px 70px rgba(0, 0, 0, 0.95),
-					0 0 50px rgba(220, 235, 228, 0.06);
+				box-shadow: 12px 12px 0 #fff;
 				display: flex;
 				flex-direction: column;
 			}
@@ -899,12 +896,10 @@ pub fn wiki_page(sid: &str) -> String {
 				position: relative;
 				flex: 1;
 				min-height: 0;
-				background: radial-gradient(ellipse at center, #111513 0%, #080a09 72%, #030404 100%);
-				border-radius: 18px;
-				border: 3px solid #050606;
-				box-shadow:
-					inset 0 0 60px rgba(0, 0, 0, 0.9),
-					inset 0 0 18px rgba(235, 245, 240, 0.08);
+				background: #000;
+				border-radius: 0;
+				border: 2px solid #fff;
+				box-shadow: none;
 				overflow: hidden;
 				display: flex;
 				flex-direction: column;
@@ -916,53 +911,42 @@ pub fn wiki_page(sid: &str) -> String {
 				inset: 0;
 				background: repeating-linear-gradient(
 					to bottom,
-					rgba(0, 0, 0, 0) 0px,
-					rgba(0, 0, 0, 0) 2px,
-					rgba(0, 0, 0, 0.28) 3px,
-					rgba(0, 0, 0, 0.28) 4px
+					rgba(255, 255, 255, 0) 0px,
+					rgba(255, 255, 255, 0) 2px,
+					rgba(255, 255, 255, 0.06) 3px,
+					rgba(255, 255, 255, 0.06) 4px
 				);
 				pointer-events: none;
 				z-index: 4;
-			}
-			.crt-screen::after {
-				content: "";
-				position: absolute;
-				inset: 0;
-				background: radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.68) 100%);
-				pointer-events: none;
-				z-index: 5;
 			}
 			.crt-topbar {
 				display: flex;
 				justify-content: space-between;
 				align-items: center;
 				padding: 10px 18px;
-				border-bottom: 1px solid rgba(235, 242, 238, 0.22);
+				border-bottom: 2px solid #fff;
 				font-size: 13px;
 				letter-spacing: 0.12em;
 				text-transform: uppercase;
-				color: #eef3f0;
-				text-shadow: 0 0 7px rgba(235, 245, 240, 0.45);
-				background: rgba(255, 255, 255, 0.04);
+				color: #fff;
+				background: #000;
 				z-index: 2;
 			}
 			.crt-topbar a {
-				color: #46ff7a;
+				color: #fff;
 				text-decoration: none;
-				text-shadow: 0 0 8px rgba(70, 255, 122, 0.6);
-				border: 1px solid rgba(70, 255, 122, 0.5);
+				border: 1px solid #fff;
 				padding: 3px 10px;
 				font-size: 12px;
 				letter-spacing: 0.1em;
 			}
 			.crt-topbar a:hover {
-				background: rgba(70, 255, 122, 0.18);
-				color: #c8ffd6;
+				background: #fff;
+				color: #000;
 			}
 			.term-link {
-				color: #f0f4f2;
+				color: #fff;
 				text-decoration: none;
-				text-shadow: 0 0 6px rgba(240, 248, 244, 0.45);
 			}
 			.term-link:hover {
 				color: #ffffff;
@@ -975,7 +959,6 @@ pub fn wiki_page(sid: &str) -> String {
 				overflow-y: auto;
 				padding: 18px 22px 10px;
 				z-index: 2;
-				text-shadow: 0 0 6px rgba(240, 248, 244, 0.4);
 				animation: crt-flicker 7s infinite;
 			}
 			.term-scroll::-webkit-scrollbar {
@@ -985,7 +968,7 @@ pub fn wiki_page(sid: &str) -> String {
 				background: rgba(0, 0, 0, 0.35);
 			}
 			.term-scroll::-webkit-scrollbar-thumb {
-				background: rgba(235, 242, 238, 0.28);
+				background: #fff;
 			}
 			.term-boot,
 			.term-out,
@@ -999,8 +982,8 @@ pub fn wiki_page(sid: &str) -> String {
 				line-height: 1.48;
 			}
 			.term-boot {
-				color: #dfe6e2;
-				border-bottom: 1px dashed rgba(235, 242, 238, 0.25);
+				color: #fff;
+				border-bottom: 1px dashed #fff;
 				padding-bottom: 12px;
 				margin-bottom: 14px;
 			}
@@ -1011,12 +994,12 @@ pub fn wiki_page(sid: &str) -> String {
 				color: #ffffff;
 			}
 			.term-prompt-echo {
-				color: #cfd8d3;
+				color: #fff;
 			}
 			.term-doc {
-				color: #f3f7f4;
-				background: rgba(255, 255, 255, 0.035);
-				border-left: 2px solid rgba(235, 242, 238, 0.45);
+				color: #fff;
+				background: #000;
+				border-left: 2px solid #fff;
 				padding: 12px 14px;
 			}
 			.term-doc-text {
@@ -1031,13 +1014,13 @@ pub fn wiki_page(sid: &str) -> String {
 				margin: 4px 0 16px;
 				display: inline-block;
 				padding: 8px 10px 10px;
-				border: 1px solid rgba(235, 242, 238, 0.35);
-				background: rgba(0, 0, 0, 0.55);
+				border: 1px solid #fff;
+				background: #000;
 			}
 			.term-img-hdr {
 				font-size: 12px;
 				letter-spacing: 0.1em;
-				color: #cfd8d3;
+				color: #fff;
 				margin-bottom: 8px;
 			}
 			.term-crt-img {
@@ -1045,8 +1028,8 @@ pub fn wiki_page(sid: &str) -> String {
 				width: 224px;
 				height: auto;
 				image-rendering: pixelated;
-				border: 1px solid rgba(235, 242, 238, 0.25);
-				box-shadow: 0 0 14px rgba(235, 245, 240, 0.16);
+				border: 1px solid #fff;
+				box-shadow: none;
 				animation: crt-scan-print 0.9s steps(28, end) forwards;
 			}
 			@keyframes crt-scan-print {
@@ -1058,40 +1041,39 @@ pub fn wiki_page(sid: &str) -> String {
 				}
 			}
 			.term-err {
-				color: #ff6b6b;
-				text-shadow: 0 0 8px rgba(255, 80, 80, 0.55);
+				color: #000;
+				background: #fff;
+				padding: 2px 6px;
 			}
 			.term-input-form {
 				display: flex;
 				align-items: center;
 				gap: 10px;
 				padding: 12px 22px 16px;
-				border-top: 1px solid rgba(235, 242, 238, 0.18);
-				background: rgba(0, 0, 0, 0.45);
+				border-top: 2px solid #fff;
+				background: #000;
 				z-index: 3;
 			}
 			#prompt-path {
 				font-size: 16px;
 				font-weight: 700;
 				white-space: nowrap;
-				color: #ffffff;
-				text-shadow: 0 0 7px rgba(245, 250, 247, 0.55);
+				color: #fff;
 			}
 			#cmd-input {
 				flex: 1;
 				background: transparent;
 				border: none;
 				outline: none;
-				color: #ffffff;
-				caret-color: #ffffff;
+				color: #fff;
+				caret-color: #fff;
 				font-family: inherit;
 				font-size: 16px;
 				font-weight: 700;
 				letter-spacing: 0.04em;
-				text-shadow: 0 0 6px rgba(245, 250, 247, 0.5);
 			}
 			#cmd-input::placeholder {
-				color: rgba(235, 242, 238, 0.35);
+				color: rgba(255, 255, 255, 0.5);
 			}
 			.crt-led-bar {
 				display: flex;
@@ -1100,16 +1082,16 @@ pub fn wiki_page(sid: &str) -> String {
 				padding: 8px 10px 0;
 				font-size: 11px;
 				letter-spacing: 0.16em;
-				color: #4e5a50;
+				color: #fff;
 				user-select: none;
 			}
 			.crt-led {
 				display: inline-block;
 				width: 9px;
 				height: 9px;
-				border-radius: 50%;
-				background: #38ff6c;
-				box-shadow: 0 0 8px #38ff6c;
+				border-radius: 0;
+				background: #fff;
+				box-shadow: none;
 				margin-right: 6px;
 				vertical-align: middle;
 			}
@@ -1364,7 +1346,7 @@ COMMANDS:
 				var tabIdx = 0;
 				var tabBaseCmd = '';
 
-				var COMMANDS = ['DIR', 'CD', 'OPEN', 'HELP', 'CLS', 'CLEAR', 'WHOAMI', 'EXIT'];
+				var COMMANDS = ['DIR', 'CD', 'OPEN', 'HELP', 'CLS', 'CLEAR', 'WHOAMI', 'SNAKE', 'EXIT'];
 
 				function resetTab() {
 					tabMatches = [];
@@ -1802,7 +1784,7 @@ COMMANDS:
 		var tabMatches = [];
 		var tabIdx = 0;
 		var tabBaseCmd = '';
-		var COMMANDS = ['DIR', 'CD', 'OPEN', 'HELP', 'CLS', 'CLEAR', 'WHOAMI', 'EXIT'];
+		var COMMANDS = ['DIR', 'CD', 'OPEN', 'HELP', 'CLS', 'CLEAR', 'WHOAMI', 'SNAKE', 'EXIT'];
 
 		function resetTab() {
 			tabMatches = [];
@@ -1936,6 +1918,60 @@ pub fn game_crt_fragment() -> String {
         .to_string()
 }
 
+pub fn snake_crt_fragment() -> String {
+    r##"<div id="crt-game-slot" hx-swap-oob="innerHTML">
+	<div id="crt-snake-stage">
+		<canvas id="snake-canvas" width="480" height="360"></canvas>
+		<div id="snake-hud-top-left">
+			<div id="snake-hud-score">SCORE 0</div>
+			<div id="snake-hud-length">LENGTH 3</div>
+		</div>
+		<div id="snake-hud-top-right">
+			<div id="snake-hud-best">BEST 0</div>
+		</div>
+		<div id="snake-start-overlay">
+			<h1 id="snake-title">SNAKE.EXE</h1>
+			<div class="snake-subtitle">TWO BUDS CLASSIFIED // PHOSPHOR GRID v1.0</div>
+			<div class="pause-menu-btns">
+				<button type="button" id="snake-start-btn" class="pause-btn">[ INSERT COIN / START ]</button>
+				<button type="button" data-snake-quit class="pause-btn quit-btn">[ QUIT TO TERMINAL ]</button>
+			</div>
+			<div class="controls-hint">ARROWS / WASD STEER &middot; SPACE PAUSE &middot; R RESTART &middot; ESC QUIT</div>
+		</div>
+		<div id="snake-over-overlay" class="hidden">
+			<h1 id="snake-over-title">SIGNAL LOST</h1>
+			<div class="snake-over-stats">
+				<div id="snake-over-score">SCORE 0</div>
+				<div id="snake-over-best">BEST 0</div>
+			</div>
+			<div class="pause-menu-btns">
+				<button type="button" id="snake-again-btn" class="pause-btn">[ PLAY AGAIN ]</button>
+				<button type="button" data-snake-quit class="pause-btn quit-btn">[ QUIT TO TERMINAL ]</button>
+			</div>
+			<div class="controls-hint">PRESS R OR CLICK PLAY AGAIN &middot; ESC QUIT</div>
+		</div>
+	</div>
+	<script>
+		(function () {
+			function boot() {
+				if (window.initSnakeGame) {
+					window.initSnakeGame();
+				}
+			}
+			if (window.initSnakeGame) {
+				boot();
+			} else {
+				var s = document.createElement('script');
+				s.src = '/js/snake.js?v=2';
+				s.onload = boot;
+				document.body.appendChild(s);
+			}
+		})();
+	</script>
+</div>"##
+        .to_string()
+}
+
 pub fn game_page() -> String {
     r##"<!DOCTYPE html>
 <html lang="en">
@@ -1944,7 +1980,7 @@ pub fn game_page() -> String {
 		<meta name="viewport" content="width=device-width, initial-scale=1"/>
 		<title>[TWO BUDS] - ELEMENT 115</title>
 		<link rel="icon" type="image/png" href="/favicon.ico">
-		<link rel="stylesheet" href="/css/style.css?v=18"/>
+		<link rel="stylesheet" href="/css/style.css?v=20"/>
 		<style>
 			html, body {
 				margin: 0;

@@ -249,6 +249,23 @@ async fn wiki_exec(
         return (HeaderMap::new(), Html(html));
     }
 
+    // SNAKE.EXE: launches the phosphor snake game right inside the CRT screen!
+    if trimmed.eq_ignore_ascii_case("snake") {
+        let prompt_echo = wiki::format_prompt(&cwd);
+        let out = wiki::render_prompt_echo(
+            &prompt_echo,
+            trimmed,
+            "SNAKE.EXE LOADED // INITIALIZING PHOSPHOR GRID...",
+            false,
+        );
+        let html = format!(
+            "{}{}",
+            views::wiki_exec_fragment(&out, &cwd, &prompt_echo, false),
+            views::snake_crt_fragment()
+        );
+        return (HeaderMap::new(), Html(html));
+    }
+
     // Secret Easter egg: typing ZORK launches the game!
     if trimmed.eq_ignore_ascii_case("zork") && !sid.is_empty() {
         let prompt_echo = wiki::format_prompt(&cwd);
